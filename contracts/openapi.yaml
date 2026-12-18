@@ -1,0 +1,456 @@
+openapi: 3.1.0
+info:
+  title: Paala API
+  version: 0.1.0
+  description: >
+    P3 HTTP API for Paala fields, tonight's live model output, historical
+    replay runs and health. The Telegram webhook path is documented here but
+    implemented by the P4 webhook Lambda (routed by P2 HTTP API).
+servers:
+  - url: /
+paths:
+  /fields:
+    post:
+      operationId: createField
+      summary: Register a field
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFieldRequest"
+            example:
+              name: Rameshwar's field
+              lat: 27.99
+              lon: 74.95
+              crop: mustard
+              sowingDate: "2025-11-05"
+              powerWindow:
+                start: "18:00"
+                end: "23:00"
+              lang: hi
+              email: farmer@example.com
+      responses:
+        "201":
+          description: Field created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FieldCreatedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /fields/{fieldId}:
+    parameters:
+      - $ref: "#/components/parameters/FieldIdPath"
+    get:
+      operationId: getField
+      summary: Get a field record and Telegram link status
+      responses:
+        "200":
+          description: Field record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FieldRecordResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /fields/{fieldId}/tonight:
+    parameters:
+      - $ref: "#/components/parameters/FieldIdPath"
+    get:
+      operationId: getTonight
+      summary: Latest successful live model output for a field
+      responses:
+        "200":
+          description: Latest live model output (top-level model output object)
+          content:
+            application/json:
+              schema:
+                $ref: "./model_output.schema.json"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          description: No successful live run yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /replay:
+    post:
+      operationId: startReplay
+      summary: Start a historical replay execution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/ReplayExistingFieldRequest"
+                - $ref: "#/components/schemas/ReplayAdHocRequest"
+      responses:
+        "202":
+          description: Replay execution accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReplayAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          description: Step Functions execution could not be started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /runs/{runId}:
+    parameters:
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^r_[A-Za-z0-9_-]+$"
+    get:
+      operationId: getRun
+      summary: Get replay or live run status/output
+      responses:
+        "200":
+          description: Run item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /health:
+    get:
+      operationId: getHealth
+      summary: Service health and latest live run
+      responses:
+        "200":
+          description: Health status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /telegram/webhook:
+    post:
+      operationId: telegramWebhook
+      summary: Telegram bot webhook (implemented by P4 webhook Lambda)
+      description: >
+        P2 routes this path to the P4 telegram_webhook Lambda, not the P3 API
+        Lambda. Telegram sends updates for /start <fieldId>.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Update accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Missing or invalid Telegram webhook secret token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  parameters:
+    FieldIdPath:
+      name: fieldId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^f_[A-Za-z0-9_-]{4,21}$"
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+  schemas:
+    Crop:
+      type: string
+      enum: [mustard, potato, chickpea, wheat]
+    Lang:
+      type: string
+      enum: [hi, en]
+    PowerWindow:
+      type: object
+      additionalProperties: false
+      required: [start, end]
+      properties:
+        start:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+        end:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+    CreateFieldRequest:
+      type: object
+      additionalProperties: false
+      required: [name, lat, lon, crop, sowingDate, powerWindow]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+        crop:
+          $ref: "#/components/schemas/Crop"
+        sowingDate:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        powerWindow:
+          $ref: "#/components/schemas/PowerWindow"
+        lang:
+          $ref: "#/components/schemas/Lang"
+          default: hi
+        email:
+          type: string
+          format: email
+    FieldCreatedResponse:
+      type: object
+      additionalProperties: false
+      required: [fieldId, telegramLink]
+      properties:
+        fieldId:
+          type: string
+          pattern: "^f_[A-Za-z0-9_-]{4,21}$"
+        telegramLink:
+          type: string
+          format: uri
+    FieldRecordResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - fieldId
+        - name
+        - lat
+        - lon
+        - crop
+        - sowingDate
+        - powerStart
+        - powerEnd
+        - lang
+        - createdAt
+        - active
+        - telegramLinked
+      properties:
+        fieldId:
+          type: string
+          pattern: "^f_[A-Za-z0-9_-]{4,21}$"
+        name:
+          type: string
+        lat:
+          type: number
+        lon:
+          type: number
+        crop:
+          $ref: "#/components/schemas/Crop"
+        sowingDate:
+          type: string
+        powerStart:
+          type: string
+        powerEnd:
+          type: string
+        lang:
+          $ref: "#/components/schemas/Lang"
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+05:30$"
+        active:
+          type: boolean
+        telegramLinked:
+          type: boolean
+    ReplayExistingFieldRequest:
+      type: object
+      additionalProperties: false
+      required: [fieldId, night]
+      properties:
+        fieldId:
+          type: string
+          pattern: "^f_[A-Za-z0-9_-]{4,21}$"
+        night:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        powerWindow:
+          $ref: "#/components/schemas/PowerWindow"
+    ReplayAdHocRequest:
+      type: object
+      additionalProperties: false
+      required: [lat, lon, crop, sowingDate, night, powerWindow]
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+        crop:
+          $ref: "#/components/schemas/Crop"
+        sowingDate:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        night:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        powerWindow:
+          $ref: "#/components/schemas/PowerWindow"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        lang:
+          $ref: "#/components/schemas/Lang"
+          default: hi
+    ReplayAcceptedResponse:
+      type: object
+      additionalProperties: false
+      required: [runId, status]
+      properties:
+        runId:
+          type: string
+          pattern: "^r_[A-Za-z0-9_-]+$"
+        status:
+          const: RUNNING
+    RunResponse:
+      type: object
+      additionalProperties: false
+      required: [runId, fieldId, mode, night, status]
+      properties:
+        runId:
+          type: string
+        fieldId:
+          type: string
+        mode:
+          type: string
+          enum: [live, replay]
+        night:
+          type: string
+        status:
+          type: string
+          enum: [RUNNING, SUCCEEDED, FAILED]
+        level:
+          type: string
+          enum: [NONE, LOW, MEDIUM, HIGH]
+        risk:
+          type: number
+        output:
+          $ref: "./model_output.schema.json"
+        observed:
+          type: object
+          additionalProperties: false
+          required: [minT2m, source]
+          properties:
+            minT2m:
+              type: number
+            source:
+              const: ERA5
+        error: {}
+        notifyError: {}
+    PendingResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          const: pending
+    OkResponse:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [ok, lastLiveRun]
+      properties:
+        ok:
+          type: boolean
+        lastLiveRun:
+          oneOf:
+            - type: "null"
+            - type: object
+              additionalProperties: false
+              required: [runId, night, issuedAt, level]
+              properties:
+                runId:
+                  type: string
+                night:
+                  type: string
+                issuedAt:
+                  type: [string, "null"]
+                level:
+                  type: [string, "null"]
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}

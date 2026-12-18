@@ -1,0 +1,88 @@
+export class HttpError extends Error {
+  status: number;
+  code: string;
+  details?: unknown;
+
+  constructor(status: number, code: string, message: string, details?: unknown) {
+    super(message);
+    this.name = "HttpError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export interface ApiResponse {
+  statusCode: number;
+  headers: Record<string, string>;
+  body: string;
+}
+
+export interface ParsedRequest {
+  routeKey: string;
+  method: string;
+  path: string;
+  pathParams: Record<string, string>;
+  body: unknown;
+}
+
+export interface ApiGatewayV2Event {
+  routeKey?: string;
+  rawPath?: string;
+  pathParameters?: Record<string, string> | null;
+  body?: string | null;
+  isBase64Encoded?: boolean;
+  requestContext?: {
+    http?: { method?: string; path?: string };
+  };
+  headers?: Record<string, string> | null;
+}
+
+export function jsonResponse(statusCode: number, body: unknown): ApiResponse {
+  return {
+    statusCode,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+    body: JSON.stringify(body),
+  };
+}
+
+export function errorResponse(error: HttpError): ApiResponse {
+  const payload: Record<string, unknown> = {
+    error: { code: error.code, message: error.message },
+  };
+  if (error.details !== undefined) {
+    (payload.error as Record<string, unknown>).details = error.details;
+  }
+  return jsonResponse(error.status, payload);
+}
+
+export function parseBody(raw: unknown, isBase64Encoded?: boolean): unknown {
+  if (raw === undefined || raw === null || raw === "") return null;
+  let text: string;
+  if (isBase64Encoded) {
+    try {
+      text = Buffer.from(String(raw), "base64").toString("utf-8");
+    } catch {
+      throw new HttpError(400, "invalid_body", "request body is not valid base64");
+    }
+  } else {
+    text = String(raw);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError(400, "invalid_json", "request body is not valid JSON");
+  }
+}
+
+export function parseApiEvent(event: ApiGatewayV2Event): ParsedRequest {
+  if (!event || typeof event !== "object") {
+    throw new HttpError(400, "invalid_event", "invalid API event");
+  }
+  const method = event.requestContext?.http?.method || "";
+  const path = event.rawPath || event.requestContext?.http?.path || "";
+  const routeKey = event.routeKey || (method && path ? `${method} ${path}` : "");
+  const pathParams = event.pathParameters || {};
+  const body = parseBody(event.body, event.isBase64Encoded);
+  return { routeKey, method, path, pathParams, body };
+}
