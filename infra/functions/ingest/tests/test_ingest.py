@@ -152,6 +152,7 @@ def test_http_error_is_raised_for_step_functions(monkeypatch):
 # ---------------------------------------------------------------------------------------------------
 # fixture mode + event checks
 def test_fixture_mode_moves_the_sample_to_tonight(monkeypatch, clock, ingest_validator, model_validator):
+    from paala_model.config import Params
     from paala_model.run import run
     monkeypatch.setenv("INGEST_FIXTURE", "1")
     monkeypatch.setenv("FIXTURE_PATH", str(FIXTURES / "ingest_output_sample.json"))
@@ -161,9 +162,9 @@ def test_fixture_mode_moves_the_sample_to_tonight(monkeypatch, clock, ingest_val
     ingest_validator.validate(ing)
     assert ing["hourly"]["time"][0] == "2026-12-20T17:00" and ing["fetchedAt"] == "2026-12-20T16:00:00+05:30"
     assert ing["fieldId"] == "f_vikasTest"
-    out = run(ing, field, now=datetime.fromisoformat("2026-12-20T16:00:36+05:30"))
-    model_validator.validate(out)
     sample = load("model_output_sample.json")
+    out = run(ing, field, p=Params(**sample["params"]), now=datetime.fromisoformat("2026-12-20T16:00:36+05:30"))
+    model_validator.validate(out)
     assert out["stale"] is False and out["summary"]["level"] == sample["summary"]["level"] == "HIGH"
     assert out["facts"]["minCanopy"] == sample["facts"]["minCanopy"]
 

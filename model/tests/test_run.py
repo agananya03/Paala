@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from conftest import FIXTURES, MODEL_DIR, load, replay_ingest
-from paala_model.config import IST
+from paala_model.config import IST, Params
 from paala_model.run import DEMO_FIELD, run
 
 SAMPLE_IN = load(FIXTURES / "ingest_output_sample.json")
@@ -31,10 +31,21 @@ def test_sample_output_is_schema_valid(model_validator):
 
 
 def test_sample_reproduces_hand_built_sample():
-    """run() must give the same numbers the sample generator computed for P2/P3/P4."""
-    out = run(SAMPLE_IN, DEMO_FIELD, now=ISSUED)
-    for key in ("hourly", "summary", "action", "facts", "night", "runId", "issuedAt"):
+    """run() must give the same numbers the sample generator computed for P2/P3/P4. The sample was made
+    with params v0.3.0 (it says so in its "params"), so it is reproduced with those, not today's defaults."""
+    out = run(SAMPLE_IN, DEMO_FIELD, p=Params(**SAMPLE_OUT["params"]), now=ISSUED)
+    for key in ("hourly", "summary", "action", "facts", "night", "runId", "issuedAt", "params"):
         assert out[key] == SAMPLE_OUT[key], key
+
+
+def test_replay_24_25_jan_dips_below_zero_with_measured_bias(model_validator):
+    """Done criterion: with the v1.0.0 (measured) bias the IMD -2.7 C night replays as frost."""
+    ingest = load(FIXTURES / "ingest_output_replay_2026-01-24.json")
+    out = run(ingest, REPLAY_FIELD, now=ISSUED)
+    assert _errors(model_validator, out) == []
+    assert out["params"]["version"] == "1.0.0"
+    assert out["summary"]["minCanopy"] < 0 and out["summary"]["level"] == "HIGH"
+    assert out["action"]["type"] == "IRRIGATE_LIGHT"
 
 
 @pytest.mark.parametrize("fixture,night,obs", REPLAYS)

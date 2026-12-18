@@ -12,12 +12,15 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 @dataclass(frozen=True)
 class Params:
+    # v1.0.0 (2026-12-18), model/notebooks/backtest.ipynb. bias and sigma are MEASURED at Fatehpur on 15 nights
+    # (IMD bulletins + PTI, Dec 2025 - Jan 2026); dTmax, w0, soilBlend are literature estimates (not calibratable
+    # without a leaf sensor). The bias is site-specific: Fatehpur is ~3.6 C colder than the forecast grid.
     dTmax: float = 4.0      # C, max canopy radiative depression (clear, calm, dry night)
     w0: float = 3.0         # m/s, wind e-folding scale
     soilBlend: float = 0.3  # alpha, weight of soil surface temperature
-    sigma: float = 1.2      # C, canopy temperature uncertainty without an ensemble
-    bias: float = 0.0       # C, added to T2m (measured: mean(observed - forecast))
-    version: str = "0.3.0"
+    sigma: float = 1.8      # C, sqrt(sigma_T^2 + 0.5^2), sigma_T = 1.71 leave-one-out error sd after bias
+    bias: float = -3.6      # C, added to T2m: mean(observed - forecast) overnight minimum, Fatehpur
+    version: str = "1.0.0"
 
     def to_dict(self) -> dict:
         return asdict(self)
