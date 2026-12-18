@@ -1,0 +1,16 @@
+{
+  "mode": "replay",
+  "runId": "r_test01",
+  "night": "2026-01-25",
+  "field": {
+    "fieldId": "replay_r_test01",
+    "name": "Replay test",
+    "lat": 27.99,
+    "lon": 74.95,
+    "crop": "mustard",
+    "sowingDate": "2025-11-05",
+    "powerStart": "18:00",
+    "powerEnd": "23:00",
+    "lang": "hi"
+  }
+}

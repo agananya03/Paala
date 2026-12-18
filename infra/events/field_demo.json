@@ -1,0 +1,12 @@
+{
+  "fieldId": { "S": "f_demo01" },
+  "name": { "S": "Rameshwar demo" },
+  "lat": { "N": "27.99" },
+  "lon": { "N": "74.95" },
+  "crop": { "S": "mustard" },
+  "sowingDate": { "S": "2025-11-05" },
+  "powerStart": { "S": "18:00" },
+  "powerEnd": { "S": "23:00" },
+  "lang": { "S": "hi" },
+  "active": { "BOOL": true }
+}
