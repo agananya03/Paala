@@ -21,7 +21,7 @@ describe("SetupForm", () => {
   test("submits field details and shows Telegram link and QR", async () => {
     createFieldMock.mockResolvedValue({
       fieldId: "f_test01",
-      telegramLink: "https://t.me/PaalaAlertBot?start=f_test01",
+      telegramLink: "https://t.me/PaalaAlertBot?start=Zl90ZXN0MDE_MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
     });
     render(
       <LanguageProvider initialLang="en">
@@ -41,7 +41,7 @@ describe("SetupForm", () => {
       lang: "en",
       email: "a@b.com",
     });
-    expect(await screen.findByText("https://t.me/PaalaAlertBot?start=f_test01")).toBeInTheDocument();
+    expect(await screen.findByText("https://t.me/PaalaAlertBot?start=Zl90ZXN0MDE_MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM")).toBeInTheDocument();
     expect(screen.getByText(/Open tonight's dashboard/)).toBeInTheDocument();
   });
 

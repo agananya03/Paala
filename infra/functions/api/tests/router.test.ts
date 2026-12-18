@@ -37,10 +37,16 @@ test("unexpected repository errors become generic 500", async () => {
   deps.runs.scanRuns = async () => {
     throw new Error("dynamo down");
   };
-  const response = await routeEvent(apiEvent("GET /health"), deps);
-  assert.equal(response.statusCode, 500);
-  assert.deepEqual(JSON.parse(response.body), {
-    error: { code: "internal_error", message: "Internal server error" },
-  });
-  deps.runs.scanRuns = original;
+  const originalConsoleError = console.error;
+  console.error = () => {};
+  try {
+    const response = await routeEvent(apiEvent("GET /health"), deps);
+    assert.equal(response.statusCode, 500);
+    assert.deepEqual(JSON.parse(response.body), {
+      error: { code: "internal_error", message: "Internal server error" },
+    });
+  } finally {
+    console.error = originalConsoleError;
+    deps.runs.scanRuns = original;
+  }
 });

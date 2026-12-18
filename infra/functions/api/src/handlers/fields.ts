@@ -1,6 +1,6 @@
 import type { ApiDependencies } from "../deps.ts";
 import { HttpError, jsonResponse, type ApiResponse, type ParsedRequest } from "../http.ts";
-import { generateFieldId, telegramLink } from "../ids.ts";
+import { createTelegramLinkCredential, generateFieldId, telegramLink } from "../ids.ts";
 import { istIsoNow } from "../time.ts";
 import type { FieldRecord } from "../types.ts";
 import { validateCreateField, validateFieldId } from "../validation.ts";
@@ -8,6 +8,7 @@ import { validateCreateField, validateFieldId } from "../validation.ts";
 export async function createField(request: ParsedRequest, deps: ApiDependencies): Promise<ApiResponse> {
   const data = validateCreateField(request.body);
   const fieldId = generateFieldId();
+  const telegramCredential = createTelegramLinkCredential(fieldId, (deps.clock || (() => new Date()))().getTime());
   const field: FieldRecord = {
     fieldId,
     name: data.name,
@@ -19,13 +20,15 @@ export async function createField(request: ParsedRequest, deps: ApiDependencies)
     powerEnd: data.powerWindow.end,
     lang: data.lang || "hi",
     ...(data.email ? { email: data.email } : {}),
+    telegramLinkTokenHash: telegramCredential.tokenHash,
+    telegramLinkExpiresAt: telegramCredential.expiresAt,
     createdAt: istIsoNow((deps.clock || (() => new Date()))()),
     active: true,
   };
   await deps.fields.putField(field);
   return jsonResponse(201, {
     fieldId,
-    telegramLink: telegramLink(fieldId, deps.config.telegramBotUsername),
+    telegramLink: telegramLink(telegramCredential.startPayload, deps.config.telegramBotUsername),
   });
 }
 
@@ -45,7 +48,8 @@ export async function getField(request: ParsedRequest, deps: ApiDependencies): P
     powerStart: field.powerStart,
     powerEnd: field.powerEnd,
     lang: field.lang,
-    ...(field.email ? { email: field.email } : {}),
+    // Email is delivery configuration, not needed by the UI; do not expose it
+    // through this unauthenticated read endpoint.
     createdAt: field.createdAt,
     active: field.active,
     telegramLinked: field.telegramChatId !== undefined && field.telegramChatId !== null,

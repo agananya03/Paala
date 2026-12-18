@@ -8,8 +8,14 @@ test("POST /fields validates and stores a field with flattened power window", as
   const response = await routeEvent(apiEvent("POST /fields", { body: validFieldBody }), deps);
   assert.equal(response.statusCode, 201);
   const body = JSON.parse(response.body);
-  assert.match(body.fieldId, /^f_[A-Za-z0-9_-]{4,21}$/);
-  assert.equal(body.telegramLink, `https://t.me/PaalaAlertBot?start=${body.fieldId}`);
+  assert.match(body.fieldId, /^f_[A-Za-z0-9_-]{20}$/);
+  const telegramUrl = new URL(body.telegramLink);
+  assert.equal(telegramUrl.origin, "https://t.me");
+  assert.equal(telegramUrl.pathname, "/PaalaAlertBot");
+  const startPayload = telegramUrl.searchParams.get("start") || "";
+  assert.match(startPayload, /^[A-Za-z0-9_-]{1,30}_[A-Za-z0-9_-]{32}$/);
+  assert.notEqual(startPayload, body.fieldId);
+  assert.ok(startPayload.length <= 64);
 
   const stored = await deps.fields.getField(body.fieldId);
   assert.ok(stored);
@@ -19,6 +25,10 @@ test("POST /fields validates and stores a field with flattened power window", as
   assert.equal(stored.createdAt, "2026-12-18T15:30:00+05:30");
   assert.equal(stored.lang, "hi");
   assert.equal(stored.email, "farmer@example.com");
+  assert.match(stored.telegramLinkTokenHash || "", /^[a-f0-9]{64}$/);
+  assert.equal(stored.telegramLinkExpiresAt, Math.floor(new Date("2026-12-18T10:00:00Z").getTime() / 1000) + 86400);
+  const rawToken = startPayload.slice(-32);
+  assert.notEqual(stored.telegramLinkTokenHash, rawToken);
   assert.equal((stored as unknown as Record<string, unknown>).powerWindow, undefined);
 });
 
@@ -69,6 +79,7 @@ test("GET /fields/{fieldId} returns field record with telegramLinked state", asy
   assert.equal(field.telegramLinked, false);
   assert.equal(field.telegramChatId, undefined);
   assert.equal(field.name, "Rameshwar's field");
+  assert.equal(field.email, undefined);
 
   const stored = deps.fields.fields.get(fieldId)!;
   stored.telegramChatId = 12345;

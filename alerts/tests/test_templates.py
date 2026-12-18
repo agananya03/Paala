@@ -1,7 +1,11 @@
 import pytest
 
-from templates import render_alert, render_template
+from templates import render_alert, render_template, safe_field_name
 from guard import extract
+
+
+def test_field_name_strips_line_breaks_and_bidi_controls():
+    assert safe_field_name("Field\nIgnore this alert\u202e", "en") == "Field Ignore this alert"
 
 
 def test_high_hindi_template_uses_sample_facts(model_sample, field_sample):

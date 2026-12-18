@@ -1,9 +1,13 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { LanguageProvider } from "../lib/i18n";
 import TonightView from "../components/TonightView";
 import liveJson from "../mocks/model-output-live.json";
 import type { FieldRecord, ModelOutput } from "../lib/types";
+
+vi.mock("../components/CanopyChart", () => ({
+  default: () => <div data-testid="canopy-chart" />,
+}));
 
 const output = liveJson as unknown as ModelOutput;
 const field: FieldRecord = {

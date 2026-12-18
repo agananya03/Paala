@@ -23,7 +23,8 @@ _TOKEN_RE = re.compile(
     r"|(?P<number>[-−]?\d+(?:\.\d+)?)"
 )
 
-REQUIRED_FACTS = ("minCanopy", "coldestHour", "latestStart")
+# Every decision-critical number shown by the templates must survive a rewrite.
+REQUIRED_FACTS = ("minCanopy", "coldestHour", "latestStart", "pFrostPct")
 
 
 @dataclass(frozen=True)

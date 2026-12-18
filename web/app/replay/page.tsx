@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createReplay, getRun } from "../../lib/api";
+import { isRetryableReplayLookup, replayPollDelay } from "../../lib/replay-polling";
 import { useLanguage, type MessageKey } from "../../lib/i18n";
 import type { ReplayRequest, RunResponse } from "../../lib/types";
 import ReplayChart from "../../components/ReplayChart";
@@ -38,9 +39,23 @@ export default function ReplayPage() {
     if (!runId) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const startedAt = Date.now();
+    const deadline = Date.now() + 60_000;
+    let attempts = 0;
+
+    const scheduleNext = () => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        setTimedOut(true);
+        setRunning(false);
+        return;
+      }
+      // Bounded exponential backoff with jitter avoids hammering the API and
+      // prevents many clients from polling in lockstep.
+      timer = setTimeout(check, Math.min(replayPollDelay(attempts), remaining));
+    };
 
     const check = async () => {
+      if (cancelled) return;
       try {
         const result = await getRun(runId);
         if (cancelled) return;
@@ -52,24 +67,27 @@ export default function ReplayPage() {
         }
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : t("runFailed"));
-        setRunning(false);
-        return;
+        if (!isRetryableReplayLookup(err)) {
+          setError(err instanceof Error ? err.message : t("runFailed"));
+          setRunning(false);
+          return;
+        }
       }
-      if (Date.now() - startedAt >= 60_000) {
+      if (Date.now() >= deadline) {
         setTimedOut(true);
         setRunning(false);
         return;
       }
-      timer = setTimeout(check, 2000);
+      attempts += 1;
+      scheduleNext();
     };
 
-    timer = setTimeout(check, 1000);
+    timer = setTimeout(check, 750);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [runId]);
+  }, [runId, t]);
 
   async function startReplay(request: Omit<ReplayRequest, "fieldId">) {
     setError(null);

@@ -19,10 +19,10 @@ const inputClass =
 export default function SetupForm() {
   const { lang, t } = useLanguage();
   const [name, setName] = useState("Rameshwar's field");
-  const [lat, setLat] = useState(27.99);
-  const [lon, setLon] = useState(74.95);
+  const [lat, setLat] = useState("27.99");
+  const [lon, setLon] = useState("74.95");
   const [crop, setCrop] = useState<Crop>("mustard");
-  const [sowingDate, setSowingDate] = useState("2025-11-05");
+  const [sowingDate, setSowingDate] = useState("2026-10-26");
   const [powerStart, setPowerStart] = useState("18:00");
   const [powerEnd, setPowerEnd] = useState("23:00");
   const [email, setEmail] = useState("");
@@ -100,17 +100,17 @@ export default function SetupForm() {
 
           <div>
             <p className="mb-1 text-sm font-medium text-stone-800">{t("mapHint")}</p>
-            <MapPin lat={lat} lon={lon} onPick={(newLat, newLon) => { setLat(newLat); setLon(newLon); }} />
+            <MapPin lat={Number(lat)} lon={Number(lon)} onPick={(newLat, newLon) => { setLat(newLat.toFixed(4)); setLon(newLon.toFixed(4)); }} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="lat" className="mb-1 block text-sm font-medium text-stone-800">{t("latitude")}</label>
-              <input id="lat" className={inputClass} type="number" step="0.0001" min={-90} max={90} value={lat} onChange={(e) => setLat(Number(e.target.value))} />
+              <input id="lat" className={inputClass} type="number" step="0.0001" min={-90} max={90} value={lat} onChange={(e) => setLat(e.target.value)} required />
             </div>
             <div>
               <label htmlFor="lon" className="mb-1 block text-sm font-medium text-stone-800">{t("longitude")}</label>
-              <input id="lon" className={inputClass} type="number" step="0.0001" min={-180} max={180} value={lon} onChange={(e) => setLon(Number(e.target.value))} />
+              <input id="lon" className={inputClass} type="number" step="0.0001" min={-180} max={180} value={lon} onChange={(e) => setLon(e.target.value)} required />
             </div>
             <div>
               <label htmlFor="crop" className="mb-1 block text-sm font-medium text-stone-800">{t("crop")}</label>

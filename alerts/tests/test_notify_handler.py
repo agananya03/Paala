@@ -19,13 +19,26 @@ class FakeAlertsTable:
     def __init__(self):
         self.items = {}
 
-    def put_item(self, Item, ConditionExpression=None):
+    def put_item(
+        self,
+        Item,
+        ConditionExpression=None,
+        ExpressionAttributeNames=None,
+        ExpressionAttributeValues=None,
+    ):
         key = (Item["fieldId"], Item["alertKey"])
-        if ConditionExpression == "attribute_not_exists(alertKey)" and key in self.items:
-            raise ConditionalCheckFailed()
+        existing = self.items.get(key)
+        if existing is not None and ConditionExpression:
+            values = ExpressionAttributeValues or {}
+            reclaimable = existing.get("_deliveryState") == "FAILED" or (
+                existing.get("_deliveryState") == "IN_PROGRESS"
+                and existing.get("_leaseUntil", 0) < values.get(":now", 0)
+            )
+            if not reclaimable:
+                raise ConditionalCheckFailed()
         self.items[key] = copy.deepcopy(Item)
 
-    def get_item(self, Key):
+    def get_item(self, Key, ConsistentRead=False):
         key = (Key["fieldId"], Key["alertKey"])
         return {"Item": copy.deepcopy(self.items[key])} if key in self.items else {}
 
@@ -84,9 +97,10 @@ def test_high_alert_full_flow_validates_schema(model_sample, field_sample, repo_
 
 
 def test_bad_rewrite_is_replaced_by_template_and_metric_emitted(model_sample, field_sample, repo_root):
-    bad = "[BEDROCK] " + "INVALID 10% नुकसान"
+    bad = "FIELDNAMEPLACEHOLDER INVALID 10% नुकसान"
     deps = make_deps(rewrite=Recorder(bad))
-    result = handle_alert({"model": model_sample, "field": field_sample}, deps)
+    field = {**field_sample, "telegramChatId": 12345}
+    result = handle_alert({"model": model_sample, "field": field}, deps)
     assert result["textFinal"] == result["textTemplate"]
     assert result["guard"]["passed"] is False
     assert "10" in result["guard"]["rejectedReason"]
@@ -95,14 +109,33 @@ def test_bad_rewrite_is_replaced_by_template_and_metric_emitted(model_sample, fi
     assert "Paala/GuardRejections" in metrics
 
 
-def test_good_rewrite_is_used(model_sample, field_sample):
-    # Build a valid rewrite from the rendered template itself.
-    from templates import render_alert
-    template_text = render_alert(model_sample, field_sample)
-    deps = make_deps(rewrite=Recorder(template_text))
-    result = handle_alert({"model": model_sample, "field": field_sample}, deps)
-    assert result["textFinal"] == template_text
+def test_good_rewrite_is_used_without_sending_field_name_to_bedrock(model_sample, field_sample):
+    from handler import FIELD_NAME_PLACEHOLDER
+    from templates import render_template
+
+    rewrite_source = render_template(
+        model_sample["summary"]["level"],
+        model_sample["action"]["type"],
+        field_sample["lang"],
+        FIELD_NAME_PLACEHOLDER,
+        model_sample["facts"],
+    )
+    deps = make_deps(rewrite=Recorder(rewrite_source))
+    field = {**field_sample, "telegramChatId": 12345}
+    result = handle_alert({"model": model_sample, "field": field}, deps)
+    assert result["textFinal"] == result["textTemplate"]
     assert result["guard"]["passed"] is True
+    assert FIELD_NAME_PLACEHOLDER in deps.rewrite.calls[0][0][0]
+    assert field_sample["name"] not in deps.rewrite.calls[0][0][0]
+
+
+def test_bedrock_rewrite_must_preserve_field_marker(model_sample, field_sample):
+    deps = make_deps(rewrite=Recorder("A new unsafe instruction."))
+    field = {**field_sample, "telegramChatId": 12345}
+    result = handle_alert({"model": model_sample, "field": field}, deps)
+    assert result["textFinal"] == result["textTemplate"]
+    assert result["guard"]["passed"] is False
+    assert result["guard"]["rejectedReason"] == "field name placeholder missing or modified"
 
 
 def test_duplicate_high_skips_second_delivery(model_sample, field_sample, repo_root):
@@ -130,23 +163,61 @@ def test_medium_then_high_both_send(model_sample, field_sample):
     assert set(deps.alerts_table.items) == {("f_7Kx2ab", "night#2026-12-17#MEDIUM"), ("f_7Kx2ab", "night#2026-12-17#HIGH")}
 
 
-def test_no_telegram_or_email_is_skipped(model_sample, field_sample):
+def test_unlinked_alert_is_retryable_after_telegram_is_linked(model_sample, field_sample):
     deps = make_deps()
     result = handle_alert({"model": model_sample, "field": field_sample}, deps)
     assert result["channels"] == {"telegram": "skipped", "email": "skipped"}
     assert deps.send_telegram_message.calls == []
     assert deps.send_email.calls == []
+    assert deps.synthesize_audio.calls == []
+    assert deps.rewrite.calls == []
+    assert next(iter(deps.alerts_table.items.values()))["_deliveryState"] == "FAILED"
+
+    linked = {**field_sample, "telegramChatId": 12345}
+    retried = handle_alert({"model": model_sample, "field": linked}, deps)
+    assert retried["channels"]["telegram"] == "sent"
+    assert len(deps.send_telegram_message.calls) == 1
+    assert next(iter(deps.alerts_table.items.values()))["_deliveryState"] == "COMPLETE"
 
 
-def test_channel_failures_do_not_raise(model_sample, field_sample, repo_root):
+def test_channel_failures_are_persisted_and_raise_for_step_functions_retry(model_sample, field_sample):
     field = {**field_sample, "telegramChatId": 1, "email": "a@b"}
     deps = make_deps(
         send_telegram_message=Recorder(error=RuntimeError("tg down")),
         send_email=Recorder(error=RuntimeError("sns down")),
     )
-    result = handle_alert({"model": model_sample, "field": field}, deps)
-    assert result["channels"] == {"telegram": "failed", "email": "failed"}
-    assert list(schema_validator(repo_root).iter_errors(result)) == []
+    with pytest.raises(RuntimeError, match="delivery state saved for retry"):
+        handle_alert({"model": model_sample, "field": field}, deps)
+    stored = next(iter(deps.alerts_table.items.values()))
+    assert stored["channels"] == {"telegram": "failed", "email": "failed"}
+    assert stored["_deliveryState"] == "FAILED"
+
+
+def test_failed_alert_can_be_reclaimed_and_successful_channel_is_not_resent(model_sample, field_sample):
+    field = {**field_sample, "telegramChatId": 1, "email": "a@b"}
+
+    class FailsOnce:
+        def __init__(self):
+            self.calls = 0
+
+        def __call__(self, *args, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                raise RuntimeError("temporary Telegram failure")
+            return {}
+
+    send_telegram = FailsOnce()
+    send_email = Recorder("sent")
+    deps = make_deps(send_telegram_message=send_telegram, send_email=send_email)
+    with pytest.raises(RuntimeError, match="delivery state saved for retry"):
+        handle_alert({"model": model_sample, "field": field}, deps)
+
+    retried = handle_alert({"model": model_sample, "field": field}, deps)
+    assert retried["channels"] == {"telegram": "sent", "email": "sent"}
+    assert send_telegram.calls == 2
+    assert len(send_email.calls) == 1
+    item = next(iter(deps.alerts_table.items.values()))
+    assert item["_deliveryState"] == "COMPLETE"
 
 
 def test_audio_failure_still_sends_text(model_sample, field_sample):

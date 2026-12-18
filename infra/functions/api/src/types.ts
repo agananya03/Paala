@@ -21,6 +21,8 @@ export interface FieldRecord {
   lang: Lang;
   email?: string;
   telegramChatId?: number;
+  telegramLinkTokenHash?: string;
+  telegramLinkExpiresAt?: number;
   createdAt: string;
   active: boolean;
 }

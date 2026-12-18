@@ -157,7 +157,7 @@ paths:
       summary: Telegram bot webhook (implemented by P4 webhook Lambda)
       description: >
         P2 routes this path to the P4 telegram_webhook Lambda, not the P3 API
-        Lambda. Telegram sends updates for /start <fieldId>.
+        Lambda. Telegram sends /start with a 24-hour, single-use opaque link credential; the field ID is not the token.
       requestBody:
         required: true
         content:

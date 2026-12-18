@@ -1,16 +1,18 @@
-"""Telegram webhook Lambda (P4): handles /start <fieldId> field linking.
+"""Telegram webhook Lambda (P4): handles a one-time /start link credential.
 
 Routed from API Gateway HTTP API ``POST /telegram/webhook`` (P2 wiring).
-Verifies Telegram's secret-token header, stores the chat id on the field and
-replies in the field's language. Self-contained for Lambda packaging; never
-logs the bot token or webhook secret.
+Verifies Telegram's secret-token header, atomically consumes the expiring
+link token before storing a chat id, and replies in the field's language.
+Self-contained for Lambda packaging; never logs bot credentials or link tokens.
 """
 import base64
+import hashlib
 import hmac
 import json
 import logging
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from typing import Any, Callable
@@ -18,6 +20,7 @@ from typing import Any, Callable
 logger = logging.getLogger(__name__)
 
 FIELD_ID_RE = re.compile(r"^f_[A-Za-z0-9_-]{4,21}$")
+LINK_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{32}$")
 START_RE = re.compile(r"^/start(?:@\w+)?(?:\s+(\S+))?$")
 TOKEN_PARAM_DEFAULT = "/paala/telegram/token"
 SECRET_PARAM_DEFAULT = "/paala/telegram/webhook_secret"
@@ -79,6 +82,41 @@ def _body(event: dict) -> dict | None:
     except Exception:  # noqa: BLE001
         return None
     return parsed if isinstance(parsed, dict) else None
+
+
+def _is_conditional_failure(exc: Exception) -> bool:
+    response = getattr(exc, "response", None)
+    if not isinstance(response, dict):
+        return False
+    return response.get("Error", {}).get("Code") == "ConditionalCheckFailedException"
+
+
+def _decode_link_payload(payload: str | None) -> tuple[str, str] | None:
+    """Decode the field id and one-time token carried by Telegram /start.
+
+    The payload uses URL-safe base64 for the field id plus a 24-byte random
+    token. Telegram limits start payloads to 64 URL-safe characters.
+    """
+    # The token has a fixed 32-character base64url form. Parse from the end
+    # so underscores inside either base64url segment remain unambiguous, and
+    # allow already-created field ids of the older shorter format.
+    if not isinstance(payload, str) or len(payload) < 35 or len(payload) > 64:
+        return None
+    separator = len(payload) - 33
+    if payload[separator] != "_":
+        return None
+    encoded_field_id, token = payload[:separator], payload[separator + 1:]
+    if not encoded_field_id or not LINK_TOKEN_RE.fullmatch(token):
+        return None
+    try:
+        padding = "=" * (-len(encoded_field_id) % 4)
+        decoded = base64.b64decode(encoded_field_id + padding, altchars=b"-_", validate=True)
+        field_id = decoded.decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return None
+    if not FIELD_ID_RE.fullmatch(field_id):
+        return None
+    return field_id, token
 
 
 def _urllib_transport(url: str, body: bytes, headers: dict[str, str]) -> tuple[int, bytes]:
@@ -149,7 +187,7 @@ def handle_update(
         return _response(200, {"ok": True})
 
     chat_id = (message.get("chat") or {}).get("id")
-    if chat_id is None:
+    if isinstance(chat_id, bool) or not isinstance(chat_id, int):
         return _response(200, {"ok": True})
 
     match = START_RE.match((message.get("text") or "").strip())
@@ -161,10 +199,12 @@ def handle_update(
         logger.warning("Telegram bot token unavailable")
         return _response(500, {"error": "bot token unavailable"})
 
-    field_id = match.group(1)
-    if not field_id or not FIELD_ID_RE.match(field_id):
-        _send_message(chat_id, "Invalid field link. Please use the Paala setup link.", token, transport)
+    credential = _decode_link_payload(match.group(1))
+    if credential is None:
+        _send_message(chat_id, "Invalid or expired field link. Please create a new setup link.", token, transport)
         return _response(200, {"ok": True})
+    field_id, link_token = credential
+    token_hash = hashlib.sha256(link_token.encode("ascii")).hexdigest()
 
     table = fields_table or _default_table()
     try:
@@ -182,13 +222,32 @@ def handle_update(
         )
         return _response(200, {"ok": True})
 
+    stored_hash = existing.get("telegramLinkTokenHash")
+    expires_at = existing.get("telegramLinkExpiresAt")
+    if (
+        not isinstance(stored_hash, str)
+        or not hmac.compare_digest(stored_hash, token_hash)
+        or not isinstance(expires_at, (int, float))
+        or expires_at <= int(time.time())
+    ):
+        _send_message(chat_id, "This field link has expired or was already used. Create a new link.", token, transport)
+        return _response(200, {"ok": True})
+
     try:
         table.update_item(
             Key={"fieldId": field_id},
-            UpdateExpression="SET telegramChatId = :chat",
-            ExpressionAttributeValues={":chat": int(chat_id)},
+            UpdateExpression="SET telegramChatId = :chat REMOVE telegramLinkTokenHash, telegramLinkExpiresAt",
+            ConditionExpression="telegramLinkTokenHash = :tokenHash AND telegramLinkExpiresAt > :now",
+            ExpressionAttributeValues={
+                ":chat": chat_id,
+                ":tokenHash": token_hash,
+                ":now": int(time.time()),
+            },
         )
     except Exception as exc:  # noqa: BLE001
+        if _is_conditional_failure(exc):
+            _send_message(chat_id, "This field link has expired or was already used. Create a new link.", token, transport)
+            return _response(200, {"ok": True})
         logger.warning("field link update failed: %s", type(exc).__name__)
         return _response(500, {"error": "field update failed"})
 

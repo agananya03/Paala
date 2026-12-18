@@ -20,7 +20,9 @@ describe("mock API layer", () => {
       lang: "hi",
     });
     expect(result.fieldId).toMatch(/^f_/);
-    expect(result.telegramLink).toContain(`start=${result.fieldId}`);
+    const startPayload = new URL(result.telegramLink).searchParams.get("start") || "";
+    expect(startPayload).toMatch(/^[A-Za-z0-9_-]+_[A-Za-z0-9_-]{32}$/);
+    expect(startPayload).not.toBe(result.fieldId);
   });
 
   test("mock mode returns field and live tonight fixture", async () => {

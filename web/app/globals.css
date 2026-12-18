@@ -4,6 +4,7 @@
 
 :root {
   color-scheme: light;
+  --font-noto-sans-devanagari: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif;
 }
 
 html,
@@ -14,6 +15,7 @@ body {
 body {
   background: #f8f7f2;
   color: #1c241b;
+  font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif;
 }
 
 .leaflet-container {

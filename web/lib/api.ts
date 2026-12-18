@@ -44,16 +44,37 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
+async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  const externalSignal = init?.signal;
+  const abortFromCaller = () => controller.abort(externalSignal?.reason);
+  externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+  if (externalSignal?.aborted) abortFromCaller();
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    return await fetch(url, {
       ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+      signal: controller.signal,
     });
   } catch {
+    if (externalSignal?.aborted) {
+      throw new ApiError(0, "request_cancelled", "The request was cancelled");
+    }
+    if (controller.signal.aborted) {
+      throw new ApiError(0, "request_timeout", "The Paala API request timed out");
+    }
     throw new ApiError(0, "network_error", "Could not reach the Paala API");
+  } finally {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener("abort", abortFromCaller);
   }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetchWithTimeout(`${API_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+  });
   return parseResponse<T>(response);
 }
 
@@ -68,7 +89,7 @@ const mockField: FieldRecord = {
   lat: 27.99,
   lon: 74.95,
   crop: "mustard",
-  sowingDate: "2025-11-05",
+  sowingDate: "2026-10-26",
   powerStart: "18:00",
   powerEnd: "23:00",
   lang: "hi",
@@ -96,9 +117,14 @@ export async function createField(body: CreateFieldRequest): Promise<FieldCreate
   if (useMocks()) {
     await delay(150);
     const fieldId = "f_7Kx2ab";
+    const encodedFieldId = btoa(fieldId)
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/g, "");
+    const mockStartPayload = `${encodedFieldId}_${"M".repeat(32)}`;
     return {
       fieldId,
-      telegramLink: `https://t.me/PaalaAlertBot?start=${encodeURIComponent(fieldId)}`,
+      telegramLink: `https://t.me/PaalaAlertBot?start=${encodeURIComponent(mockStartPayload)}`,
     };
   }
   return request<FieldCreatedResponse>("/fields", { method: "POST", body: JSON.stringify(body) });
@@ -121,12 +147,7 @@ export async function getTonight(fieldId: string): Promise<ModelOutput | null> {
     if (fieldId === "f_pending") return null;
     return { ...liveMock, fieldId };
   }
-  let response: Response;
-  try {
-    response = await fetch(`${API_URL}/fields/${encodeURIComponent(fieldId)}/tonight`);
-  } catch {
-    throw new ApiError(0, "network_error", "Could not reach the Paala API");
-  }
+  const response = await fetchWithTimeout(`${API_URL}/fields/${encodeURIComponent(fieldId)}/tonight`);
   if (response.status === 404) {
     const payload = await response.json().catch(() => null);
     if (payload?.status === "pending") return null;

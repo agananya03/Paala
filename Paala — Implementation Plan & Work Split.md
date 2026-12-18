@@ -182,7 +182,7 @@ curl -s "https://archive-api.open-meteo.com/v1/archive?latitude=27.99&longitude=
 
 | Method & path | Request | Response |
 | --- | --- | --- |
-| `POST /fields` | name, lat, lon, crop (mustard / potato / chickpea / wheat), sowingDate, powerWindow {start, end}, lang (hi / en), email? | fieldId, telegramLink `https://t.me/<bot>?start=<fieldId>` |
+| `POST /fields` | name, lat, lon, crop (mustard / potato / chickpea / wheat), sowingDate, powerWindow {start, end}, lang (hi / en), email? | fieldId, telegramLink with a 24-hour, single-use opaque credential |
 | `GET /fields/{fieldId}` | — | field record + telegramLinked |
 | `GET /fields/{fieldId}/tonight` | — | latest live model output, or 404 `{status: "pending"}` |
 | `POST /replay` | fieldId? or lat, lon, crop, sowingDate, night, powerWindow | runId, status RUNNING |
@@ -272,7 +272,7 @@ Times are IST. DoD = definition of done.
 | P1 | `stage.py` (GDD), `risk.py` (levels), `action.py` (deadline + power window), `run.py` assembling the output; live ingest Lambda calling Open-Meteo | Output from the ingest sample validates; `sam local invoke` of ingest returns valid output for Fatehpur |
 | P2 | `list_fields`, `persist`; Map over fields, retries (ingest 3×, notify 2×), Catch → RecordFailure, all on stubs | A stub execution shows a retry and a caught failure without killing the Map |
 | P3 | Tonight card: level badge, coldest hour, latest irrigation time, canopy curve (Recharts) with 0 °C line and frost band; API `GET /fields/{id}` and `GET /tonight` | Renders the sample at 375 px width; endpoints return hand-written DynamoDB items |
-| P4 | `polly.py` (MP3 to S3), `telegram.py` (sendMessage + sendAudio), webhook handling `/start f_xxx` | Real phone gets Hindi text + playable audio from a local script |
+| P4 | `polly.py` (MP3 to S3), `telegram.py` (sendMessage + sendAudio), webhook handling `/start <one-time credential>` | Real phone gets Hindi text + playable audio from a local script |
 
 **C1 · Fri 1 PM (15-minute call):** each person shows their module working alone on fixtures. Anyone behind applies the cut list for their module.
 
@@ -517,7 +517,7 @@ def check(rewrite: str, template: str, facts: dict) -> GuardResult:
 
 1. Create the bot with @BotFather (`/newbot`, e.g. `PaalaAlertBot`); token in SSM.
 2. Set the webhook: `curl "https://api.telegram.org/bot$TOKEN/setWebhook?url=$API_URL/telegram/webhook&secret_token=$SECRET"`; the handler checks the `X-Telegram-Bot-Api-Secret-Token` header.
-3. `/start f_7Kx2` → look up the field, store `telegramChatId`, reply in the field's language ("आपका खेत जुड़ गया ✅").
+3. `/start <opaque one-time credential>` → validate its hash/expiry, atomically consume it, store `telegramChatId`, and reply in the field's language ("आपका खेत जुड़ गया ✅").
 4. Alert: `sendMessage` (text) then `sendAudio` (MP3 uploaded from S3 bytes). `sendVoice` needs OGG with Opus, which Polly doesn't output, so an ffmpeg conversion layer is stretch only.
 
 **Dedupe and email.** Conditional put on `paala-alerts` with key `night#{night}#{level}` (`attribute_not_exists`): MEDIUM then HIGH on the same night sends twice; HIGH again is skipped. SNS email to Vikas; he must confirm the subscription email.

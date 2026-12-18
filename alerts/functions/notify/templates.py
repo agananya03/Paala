@@ -5,6 +5,7 @@ placeholders are field name plus fact values; templates never compute or
 invent a number. Wording is intentionally simple and includes the IMD/KVK
 disclaimer.
 """
+import unicodedata
 from typing import Mapping
 
 SUPPORTED_LEVELS = ("MEDIUM", "HIGH")
@@ -82,6 +83,28 @@ def normalize_lang(lang: str | None) -> str:
     return lang if lang in SUPPORTED_LANGS else "hi"
 
 
+def safe_field_name(field_name: str | None, lang: str | None) -> str:
+    """Keep user-supplied field names on one printable line and remove controls.
+
+    Field names are untrusted input. In particular, line breaks and bidi
+    overrides should not be able to disguise or inject alert instructions.
+    """
+    language = normalize_lang(lang)
+    if not isinstance(field_name, str):
+        return _FIELD_NAME_FALLBACK[language]
+    bidi_controls = "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+    cleaned_chars = []
+    for char in field_name:
+        if char in "\r\n\t":
+            cleaned_chars.append(" ")
+        elif unicodedata.category(char) == "Cc" or char in bidi_controls:
+            continue
+        else:
+            cleaned_chars.append(char)
+    cleaned = " ".join("".join(cleaned_chars).split())[:120]
+    return cleaned or _FIELD_NAME_FALLBACK[language]
+
+
 def render_template(
     level: str,
     action_type: str,
@@ -110,8 +133,7 @@ def render_template(
             raise ValueError(f"missing required alert fact: {key!r}")
         values[key] = str(value)
 
-    name = (field_name or "").strip() or _FIELD_NAME_FALLBACK[language]
-    values["field_name"] = name
+    values["field_name"] = safe_field_name(field_name, language)
     return template.format(**values)
 
 

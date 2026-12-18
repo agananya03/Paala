@@ -21,7 +21,7 @@ npm run dev
 
 Mock mode serves data derived from `fixtures/model_output_sample.json` (copied to
 `mocks/model-output-live.json`) and a synthetic replay fixture in `mocks/model-output-replay.json`.
-For the real API set `NEXT_PUBLIC_USE_MOCKS=0` and `NEXT_PUBLIC_API_URL=<ApiUrl from P2>`.
+For the real API set `NEXT_PUBLIC_USE_MOCKS=0` and `NEXT_PUBLIC_API_URL=<deployed HTTPS ApiUrl from P2>`. Do not point browser code at `localhost`; it is not reachable from a hosted preview or a farmer's phone.
 
 ## Checks
 

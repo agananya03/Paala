@@ -52,8 +52,10 @@ P2 owns `infra/template.yaml` and deployment; these are the required changes:
 
 ## Storage shapes
 
-- Fields item matches `contracts/dynamodb.md`: `fieldId`, `name`, `lat`, `lon`, `crop`, `sowingDate`, `powerStart`, `powerEnd`, `lang`, optional `email`, `createdAt` (+05:30), `active: true`.
+- Fields item matches `contracts/dynamodb.md` plus link-token metadata: `fieldId`, `name`, `lat`, `lon`, `crop`, `sowingDate`, `powerStart`, `powerEnd`, `lang`, optional `email`, `telegramLinkTokenHash` (SHA-256), `telegramLinkExpiresAt` (epoch seconds), `createdAt` (+05:30), `active: true`. DynamoDB permits these additional item attributes; the link token itself is never stored.
 - Replay start input matches `contracts/sfn_io.md` and `infra/statemachine/paala.asl.json`:
   `{ mode:"replay", runId, night, field:{fieldId,name,lat,lon,crop,sowingDate,powerStart,powerEnd,lang} }`.
 - Replay RUNNING item key: `fieldId` PK, `runKey = replay#<night>#<runId>`, `status: RUNNING`.
+- `POST /fields` returns a Telegram deep link with a 24-hour single-use token; the token hash and expiry are stored on the field item, never the raw token.
+- `GET /fields/{fieldId}` intentionally omits email; it is only delivery configuration and is not needed by the UI.
 - `GET /fields/{fieldId}/tonight` returns the latest live `SUCCEEDED` model output at top level, or `404 {"status":"pending"}`.

@@ -29,9 +29,29 @@ for live, non-stale `MEDIUM`/`HIGH` runs.
 `alerts/functions/telegram_webhook/handler.py` handles `POST /telegram/webhook` (P2 routing):
 - requires `X-Telegram-Bot-Api-Secret-Token` matching SSM
   `/paala/telegram/webhook_secret` (override via `TELEGRAM_WEBHOOK_SECRET_PARAM`);
-- `/start f_xxx` looks up `paala-fields`, stores numeric `telegramChatId`, replies in field
-  language (`आपका खेत जुड़ गया ✅` / `Your field is linked ✅`);
-- invalid secret → 401; database/token failures → 500; never logs token or secret.
+- the setup API now generates a 24-hour, single-use Telegram start credential. It stores only
+  the SHA-256 hash and expiry on the field; the opaque start payload is not the field ID;
+- `/start <credential>` validates the hash and uses a conditional DynamoDB update to consume it
+  atomically while storing numeric `telegramChatId`. Replays, expired links and invalid tokens
+  cannot relink the field;
+- invalid secret → 401; database/token failures → 500; never logs token, secret or link payload.
+
+## Delivery retry and AI safety
+
+- `paala-alerts` claims have storage-only `_deliveryState` and `_leaseUntil` attributes. A failed
+  delivery is retryable; a crashed invocation can be reclaimed after the five-minute lease.
+  Successful channels are not sent again when retrying a partially failed alert. Notify raises
+  after recording a channel failure so the Step Functions retry policy can run. If no channel is
+  configured, the alert stays retryable for a later scheduled run.
+- Bedrock receives a fixed template containing `FIELDNAMEPLACEHOLDER`, not the farmer-provided
+  field name. The marker must survive exactly once; it is restored after number validation.
+  Field names are normalized to one line and bidi controls are removed. The number guard requires
+  temperature, both times and frost probability.
+- Polly is skipped unless a Telegram recipient needs audio, avoiding synthesis for email-only or
+  unlinked fields. Audio remains best effort; text delivery is the primary alert.
+- SNS publishes to confirmed topic subscribers (the demo’s Vikas/operator address); the optional
+  `field.email` is only a gate in this implementation and is not the SNS destination. Do not claim
+  that SNS is sending directly to each farmer until a per-field email delivery design is added.
 
 ## Environment variables / IAM expected from P2
 

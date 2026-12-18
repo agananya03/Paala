@@ -84,6 +84,13 @@ def test_dropped_temperature_is_rejected():
     assert "-0.9" in result.rejected_reason
 
 
+def test_dropped_frost_probability_is_rejected():
+    rewrite = TEMPLATE.replace(" पाले की संभावना: 77%", "")
+    result = check(rewrite, TEMPLATE, FACTS)
+    assert result.passed is False
+    assert "77" in result.rejected_reason
+
+
 def test_empty_and_non_string_rewrite_rejected():
     assert check("   ", TEMPLATE, FACTS).passed is False
     assert check(None, TEMPLATE, FACTS).passed is False

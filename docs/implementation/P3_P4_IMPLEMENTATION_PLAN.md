@@ -165,7 +165,7 @@ Endpoints to document:
   - `lang` in `hi|en`;
   - `email` optional valid if present.
 - Stores flattened item matching `contracts/dynamodb.md`: `fieldId` (`f_` + 6 valid chars matching `^f_[A-Za-z0-9_-]{4,21}$`), `name`, `lat`, `lon`, `crop`, `sowingDate`, `powerStart`, `powerEnd`, `lang`, optional `email`, `createdAt` IST `+05:30`, `active: true`, no `telegramChatId` until webhook link.
-- Returns `{fieldId, telegramLink}` where `telegramLink = https://t.me/<TELEGRAM_BOT_USERNAME>?start=<fieldId>`.
+- Returns `{fieldId, telegramLink}` where the Telegram start payload is a 24-hour, single-use opaque credential (not the fieldId); only its SHA-256 hash and expiry are stored.
 - `GET /fields/{fieldId}` returns stored field record + `telegramLinked: true|false` (presence of `telegramChatId`), 404 if not found.
 - Response envelope/error shape is whatever P3-1 freezes; recommended consistent JSON `{error:{code,message}}`.
 
@@ -814,7 +814,7 @@ Open decisions to record in the contract PR:
 
 ### P4-9 — Telegram Webhook Handler (`telegram_webhook/handler.py`)
 
-**Objective:** Implement Telegram's `/start <fieldId>` linking flow: verify Telegram webhook secret, store chat ID on the field, and reply in the field's language.
+**Objective:** Implement Telegram's `/start <one-time credential>` linking flow: verify the webhook secret and credential hash/expiry, atomically consume the credential, store chat ID on the field, and reply in the field's language.
 
 **Exact files to create/modify**
 - `alerts/functions/telegram_webhook/handler.py` (self-contained Lambda; avoid imports from `notify` unless packaging agreed)
@@ -824,7 +824,7 @@ Open decisions to record in the contract PR:
 **Expected input/output**
 - Input: API Gateway HTTP API v2 event whose `body` is a Telegram Update; header `X-Telegram-Bot-Api-Secret-Token` (header keys may be lowercase in API Gateway v2 — compare case-insensitively).
 - Verify secret against agreed SSM parameter (current plan/repo does not define the secret parameter path — see mismatch); invalid/missing secret → `401`.
-- Parse `message.text`: `/start` or `/start f_xxx`; `/start f_xxx`:
+- Parse `message.text`: `/start` or `/start <opaque one-time credential>`; validate the token and consume it once:
   - validate fieldId pattern;
   - `GetItem` `paala-fields` PK fieldId;
   - if missing, reply gracefully (language likely default/hindi/English) and return 200;
@@ -840,7 +840,7 @@ Open decisions to record in the contract PR:
 **Required env vars / IAM:** `FIELDS_TABLE`; SSM paths for bot token (`/paala/telegram/token`) and webhook secret (undefined — agree); IAM `dynamodb:GetItem`, `dynamodb:UpdateItem` fields; `ssm:GetParameter` on parameter path(s). P2 template must add function/route.
 
 **Tests**
-- Mock boto3 and HTTP: missing/invalid secret → 401; valid `/start f_valid` GetItem/UpdateItem with numeric chat ID and localized reply; invalid/unknown fieldId reply; `/start` no arg; non-start update returns 200; lowercase header handling; no secret/token logs.
+- Mock boto3 and HTTP: missing/invalid secret → 401; valid unexpired one-time credential performs GetItem + conditional UpdateItem with numeric chat ID and localized reply; expired/replayed credentials cannot link; unknown field reply; `/start` no arg; non-start update returns 200; lowercase header handling; no secret/token logs.
 
 **DoD:** Handler unit tests green; functional requirements match plan; exact SSM secret path/route/IAM documented for P2; P4 script can register webhook after deployment.
 
@@ -989,7 +989,7 @@ Documented, not blockers for planning or mock-first development. Resolve at inte
   - guard: Devanagari digits, minus, times, decimals, invented/dropped/extra numbers, length, required facts
   - adapters: Bedrock request/fallback, Polly voice/fallback/S3 key, Telegram URL/multipart/SSM token, SNS publish/skip
   - handler: actual `{model, field}` input, schema output, dedupe, guard rejection metric, fallback paths
-  - webhook: secret verification, `/start f_xxx`, update numeric chat ID, localized reply, 200/401
+  - webhook: secret verification, expiring one-time link token, conditional chat-ID update, localized reply, replay/expiry rejection, 200/401
 - Integration/document tests later: local `send_sample_alert.py --dry-run`; real phone/team-chat verification only with team credentials.
 
 ### P3 API test workflow
@@ -1024,7 +1024,7 @@ Documented, not blockers for planning or mock-first development. Resolve at inte
 ### Integration verification later
 - P2-deployed API: `POST /fields` → field persisted; `GET field/tonight`; `POST /replay` → Step Functions execution; `GET runs/{runId}` terminal output/observed.
 - P4 deployed Notify: fixture-mode live execution → DynamoDB → Notify → Telegram text + Hindi MP3 on phone; forced bad rewrite guard rejection; duplicate HIGH skip; SNS email if subscription confirmed.
-- Webhook: set Telegram webhook via script; `/start f_xxx` from phone updates `telegramChatId`, field `GET` shows `telegramLinked: true`, reply localized.
+- Webhook: set Telegram webhook via script; `/start <one-time credential>` from phone consumes the token, updates `telegramChatId`, and replies in the field language; replaying the same link is rejected.
 - Document exact commands and observed results at integration checkpoints; never fabricate test results.
 
 ---
