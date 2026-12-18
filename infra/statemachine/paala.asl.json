@@ -1,0 +1,224 @@
+{
+  "Comment": "Paala pipeline: ListFields -> Map(Ingest -> Model -> Persist -> ShouldAlert -> Notify). Catch on every task inside the Map.",
+  "StartAt": "RouteByMode",
+  "States": {
+    "RouteByMode": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.mode", "StringEquals": "replay", "Next": "WrapReplayField" }
+      ],
+      "Default": "ListFields"
+    },
+    "WrapReplayField": {
+      "Type": "Pass",
+      "Comment": "Replay: wrap the inline field into the same shape ListFields returns.",
+      "Parameters": {
+        "mode.$": "$.mode",
+        "night.$": "$.night",
+        "runKey.$": "States.Format('replay#{}#{}', $.night, $.runId)",
+        "fields": [
+          {
+            "fieldId.$": "$.field.fieldId",
+            "name.$": "$.field.name",
+            "lat.$": "$.field.lat",
+            "lon.$": "$.field.lon",
+            "crop.$": "$.field.crop",
+            "sowingDate.$": "$.field.sowingDate",
+            "powerStart.$": "$.field.powerStart",
+            "powerEnd.$": "$.field.powerEnd",
+            "lang.$": "$.field.lang",
+            "runId.$": "$.runId"
+          }
+        ]
+      },
+      "Next": "ProcessFields"
+    },
+    "ListFields": {
+      "Type": "Task",
+      "Comment": "Live: returns {mode, night, runKey, fields[] (each with its own runId)}.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${ListFieldsFnArn}",
+        "Payload.$": "$"
+      },
+      "OutputPath": "$.Payload",
+      "Retry": [
+        { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 2, "BackoffRate": 2.0 }
+      ],
+      "Next": "ProcessFields"
+    },
+    "ProcessFields": {
+      "Type": "Map",
+      "ItemsPath": "$.fields",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "field.$": "$$.Map.Item.Value",
+        "mode.$": "$.mode",
+        "night.$": "$.night",
+        "runKey.$": "$.runKey",
+        "runId.$": "$$.Map.Item.Value.runId"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": { "Mode": "INLINE" },
+        "StartAt": "Ingest",
+        "States": {
+          "Ingest": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${IngestFnArn}",
+              "Payload": {
+                "field.$": "$.field",
+                "mode.$": "$.mode",
+                "night.$": "$.night"
+              }
+            },
+            "ResultSelector": { "data.$": "$.Payload" },
+            "ResultPath": "$.ingest",
+            "Retry": [
+              { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 }
+            ],
+            "Catch": [
+              { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RecordFailure" }
+            ],
+            "Next": "Model"
+          },
+          "Model": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${ModelFnArn}",
+              "Payload": {
+                "ingest.$": "$.ingest.data",
+                "field.$": "$.field"
+              }
+            },
+            "ResultSelector": { "data.$": "$.Payload" },
+            "ResultPath": "$.model",
+            "Catch": [
+              { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RecordFailure" }
+            ],
+            "Next": "SlimState"
+          },
+          "SlimState": {
+            "Type": "Pass",
+            "Comment": "Drop the large ingest payload so state stays well under the 256 KB limit.",
+            "Parameters": {
+              "field.$": "$.field",
+              "mode.$": "$.mode",
+              "night.$": "$.night",
+              "runId.$": "$.runId",
+              "runKey.$": "$.runKey",
+              "model.$": "$.model"
+            },
+            "Next": "Persist"
+          },
+          "Persist": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${PersistFnArn}",
+              "Payload": {
+                "model.$": "$.model.data",
+                "field.$": "$.field",
+                "mode.$": "$.mode",
+                "night.$": "$.night",
+                "runId.$": "$.runId",
+                "runKey.$": "$.runKey"
+              }
+            },
+            "ResultPath": null,
+            "Retry": [
+              { "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 2, "BackoffRate": 2.0 }
+            ],
+            "Catch": [
+              { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RecordFailure" }
+            ],
+            "Next": "ShouldAlert"
+          },
+          "ShouldAlert": {
+            "Type": "Choice",
+            "Choices": [
+              {
+                "And": [
+                  { "Variable": "$.mode", "StringEquals": "live" },
+                  {
+                    "Or": [
+                      { "Variable": "$.model.data.summary.level", "StringEquals": "MEDIUM" },
+                      { "Variable": "$.model.data.summary.level", "StringEquals": "HIGH" }
+                    ]
+                  },
+                  { "Variable": "$.model.data.stale", "BooleanEquals": false }
+                ],
+                "Next": "Notify"
+              }
+            ],
+            "Default": "NoAlert"
+          },
+          "NoAlert": {
+            "Type": "Pass",
+            "End": true
+          },
+          "Notify": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${NotifyFnArn}",
+              "Payload": {
+                "model.$": "$.model.data",
+                "field.$": "$.field"
+              }
+            },
+            "ResultPath": null,
+            "Retry": [
+              { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 2, "MaxAttempts": 2, "BackoffRate": 2.0 }
+            ],
+            "Catch": [
+              { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "RecordNotifyFailure" }
+            ],
+            "End": true
+          },
+          "RecordNotifyFailure": {
+            "Type": "Task",
+            "Comment": "Notify failed after the run was saved: annotate the saved run instead of overwriting it.",
+            "Resource": "arn:aws:states:::dynamodb:updateItem",
+            "Parameters": {
+              "TableName": "${RunsTableName}",
+              "Key": {
+                "fieldId": { "S.$": "$.field.fieldId" },
+                "runKey": { "S.$": "$.runKey" }
+              },
+              "UpdateExpression": "SET notifyError = :e",
+              "ExpressionAttributeValues": {
+                ":e": { "S.$": "States.JsonToString($.error)" }
+              }
+            },
+            "ResultPath": null,
+            "End": true
+          },
+          "RecordFailure": {
+            "Type": "Task",
+            "Comment": "One bad field never kills the Map: write a FAILED run and finish this iteration.",
+            "Resource": "arn:aws:states:::dynamodb:putItem",
+            "Parameters": {
+              "TableName": "${RunsTableName}",
+              "Item": {
+                "fieldId": { "S.$": "$.field.fieldId" },
+                "runKey": { "S.$": "$.runKey" },
+                "runId": { "S.$": "$.runId" },
+                "mode": { "S.$": "$.mode" },
+                "night": { "S.$": "$.night" },
+                "level": { "S": "NONE" },
+                "status": { "S": "FAILED" },
+                "error": { "S.$": "States.JsonToString($.error)" }
+              }
+            },
+            "ResultPath": null,
+            "End": true
+          }
+        }
+      },
+      "End": true
+    }
+  }
+}
