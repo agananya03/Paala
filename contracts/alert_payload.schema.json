@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paala/contracts/alert_payload.schema.json",
+  "title": "Paala alert payload",
+  "description": "Output of the Notify Lambda and payload stored in paala-alerts. All user-facing numbers come from model.facts; textFinal is either a guarded Bedrock rewrite or textTemplate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alertId",
+    "fieldId",
+    "night",
+    "level",
+    "lang",
+    "textTemplate",
+    "textFinal",
+    "guard",
+    "audioS3Key",
+    "channels",
+    "sentAt"
+  ],
+  "properties": {
+    "alertId": {
+      "type": "string",
+      "pattern": "^a_\\d{8}_f_[A-Za-z0-9_-]{4,21}_(MEDIUM|HIGH)$",
+      "description": "a_<yyyymmdd>_<fieldId>_<level>"
+    },
+    "fieldId": {
+      "type": "string",
+      "pattern": "^f_[A-Za-z0-9_-]{4,21}$"
+    },
+    "night": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "level": {
+      "enum": ["MEDIUM", "HIGH"]
+    },
+    "lang": {
+      "enum": ["hi", "en"]
+    },
+    "textTemplate": {
+      "type": "string",
+      "minLength": 1
+    },
+    "textFinal": {
+      "type": "string",
+      "minLength": 1
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passed", "numbersFound", "rejectedReason"],
+      "properties": {
+        "passed": {
+          "type": "boolean"
+        },
+        "numbersFound": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "rejectedReason": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "audioS3Key": {
+      "description": "S3 key for the Polly MP3, or null when audio generation was skipped or failed.",
+      "oneOf": [
+        { "type": "null" },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["telegram", "email"],
+      "properties": {
+        "telegram": {
+          "enum": ["sent", "failed", "skipped"]
+        },
+        "email": {
+          "enum": ["sent", "failed", "skipped"]
+        }
+      }
+    },
+    "sentAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+05:30$"
+    }
+  }
+}
