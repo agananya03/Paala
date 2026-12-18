@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://paala/contracts/model_output.schema.json",
+  "title": "Paala model output",
+  "description": "Produced by the Model Lambda (P1); consumed by Persist (P2), the API and website (P3) and Notify (P4). Local times (no offset) are IST wall-clock; absolute timestamps carry +05:30. `facts` holds the only numbers allowed in any alert text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fieldId", "mode", "runId", "issuedAt", "stale", "night", "crop", "stage", "hourly",
+               "summary", "action", "facts", "observed", "params"],
+  "properties": {
+    "fieldId": { "type": "string", "pattern": "^f_[A-Za-z0-9_-]{4,21}$" },
+    "mode": { "enum": ["live", "replay"] },
+    "runId": {
+      "description": "live: r_<yyyymmdd>T<hhmm>_<fieldId>; replay: the runId from POST /replay.",
+      "type": "string", "pattern": "^r_[A-Za-z0-9_-]+$"
+    },
+    "issuedAt": { "$ref": "#/$defs/istTimestamp" },
+    "stale": {
+      "description": "true if issuedAt - fetchedAt > 6 h or > 3 nulls overnight in a required array. Forces level NONE and action NONE.",
+      "type": "boolean"
+    },
+    "night": { "description": "Date of the evening the night starts (18:00).", "$ref": "#/$defs/date" },
+    "crop": { "enum": ["mustard", "potato", "chickpea", "wheat"] },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "gdd", "das", "weight"],
+      "properties": {
+        "name": { "enum": ["vegetative", "flowering", "pod", "maturity", "unknown"] },
+        "gdd": { "description": "Growing degree days, base 5 C, since sowing. null when the DAS fallback was used.", "type": ["number", "null"], "minimum": 0 },
+        "das": { "description": "Days after sowing.", "type": "integer", "minimum": 0 },
+        "weight": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "hourly": {
+      "description": "The night, 18:00 -> 09:00 next day, one entry per hour. Values null where input data was missing.",
+      "type": "array", "minItems": 16, "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["time", "t2m", "deltaT", "tCanopy", "pFrost"],
+        "properties": {
+          "time": { "$ref": "#/$defs/localHour" },
+          "t2m": { "$ref": "#/$defs/tempOrNull" },
+          "deltaT": { "description": "Estimated canopy radiative offset (C), >= 0; 0 in daytime.", "type": ["number", "null"], "minimum": 0 },
+          "tCanopy": { "$ref": "#/$defs/tempOrNull" },
+          "pFrost": { "$ref": "#/$defs/probOrNull" }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minCanopy", "coldestHour", "frostOnset", "frostHours", "pFrostNight", "risk", "level"],
+      "properties": {
+        "minCanopy": { "$ref": "#/$defs/tempOrNull" },
+        "coldestHour": { "oneOf": [{ "$ref": "#/$defs/localHour" }, { "type": "null" }] },
+        "frostOnset": {
+          "description": "First hour with pFrost >= 0.3; null if none.",
+          "oneOf": [{ "$ref": "#/$defs/localHour" }, { "type": "null" }]
+        },
+        "frostHours": { "description": "Hours with tCanopy <= 0.", "type": "integer", "minimum": 0, "maximum": 16 },
+        "pFrostNight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "risk": { "description": "pFrostNight x stage.weight.", "type": "number", "minimum": 0, "maximum": 1 },
+        "level": { "enum": ["NONE", "LOW", "MEDIUM", "HIGH"] }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "latestStart", "powerWindow", "reasonCodes"],
+      "properties": {
+        "type": { "enum": ["NONE", "WATCH", "IRRIGATE_LIGHT", "IRRIGATE_LIGHT_POWER_CONFLICT"] },
+        "latestStart": {
+          "description": "Latest time to start light irrigation. null for NONE and WATCH.",
+          "oneOf": [{ "$ref": "#/$defs/localHour" }, { "type": "null" }]
+        },
+        "powerWindow": {
+          "description": "The field's power window placed on this night. end may fall on the next date if the window crosses midnight.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "$ref": "#/$defs/localMinute" },
+            "end": { "$ref": "#/$defs/localMinute" }
+          }
+        },
+        "reasonCodes": {
+          "type": "array", "uniqueItems": true,
+          "items": { "enum": ["CLEAR_SKY", "LOW_WIND", "DRY_AIR", "FLOWERING"] }
+        }
+      }
+    },
+    "facts": {
+      "description": "Display strings, the only numbers alert text may use. Temps 1 decimal (no '-0.0'), times HH:MM, percent integer 0-100. A key is omitted when its value is null.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minCanopy": { "type": "string", "pattern": "^(-?[1-9]\\d?|0)\\.\\d$|^-0\\.[1-9]$" },
+        "coldestHour": { "$ref": "#/$defs/hhmm" },
+        "frostOnset": { "$ref": "#/$defs/hhmm" },
+        "latestStart": { "$ref": "#/$defs/hhmm" },
+        "pFrostPct": { "type": "string", "pattern": "^(100|[1-9]?\\d)$" },
+        "frostHours": { "type": "string", "pattern": "^(1[0-6]|\\d)$" }
+      }
+    },
+    "observed": {
+      "description": "Replay only: copied from the ingest output.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minT2m", "source"],
+          "properties": {
+            "minT2m": { "type": "number", "minimum": -40, "maximum": 60 },
+            "source": { "const": "ERA5" }
+          }
+        }
+      ]
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dTmax", "w0", "soilBlend", "sigma", "bias", "version"],
+      "properties": {
+        "dTmax": { "type": "number", "minimum": 0 },
+        "w0": { "type": "number", "exclusiveMinimum": 0 },
+        "soilBlend": { "type": "number", "minimum": 0, "maximum": 1 },
+        "sigma": { "type": "number", "exclusiveMinimum": 0 },
+        "bias": { "type": "number" },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "Stale data: no advice.",
+      "if": { "properties": { "stale": { "const": true } } },
+      "then": {
+        "properties": {
+          "summary": { "properties": { "level": { "const": "NONE" } } },
+          "action": { "properties": { "type": { "const": "NONE" } } }
+        }
+      }
+    },
+    {
+      "description": "HIGH/MEDIUM -> irrigate (or power conflict), with a deadline and the alert facts.",
+      "if": { "properties": { "summary": { "properties": { "level": { "enum": ["MEDIUM", "HIGH"] } } } } },
+      "then": {
+        "properties": {
+          "action": {
+            "properties": {
+              "type": { "enum": ["IRRIGATE_LIGHT", "IRRIGATE_LIGHT_POWER_CONFLICT"] },
+              "latestStart": { "$ref": "#/$defs/localHour" }
+            }
+          },
+          "facts": { "required": ["minCanopy", "coldestHour", "latestStart", "pFrostPct", "frostHours"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "summary": { "properties": { "level": { "const": "LOW" } } } } },
+      "then": { "properties": { "action": { "properties": { "type": { "const": "WATCH" }, "latestStart": { "type": "null" } } } } }
+    },
+    {
+      "if": { "properties": { "summary": { "properties": { "level": { "const": "NONE" } } } } },
+      "then": { "properties": { "action": { "properties": { "type": { "const": "NONE" }, "latestStart": { "type": "null" } } } } }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "replay" } } },
+      "then": { "properties": { "observed": { "type": "object" } } },
+      "else": { "properties": { "observed": { "type": "null" } } }
+    }
+  ],
+  "$defs": {
+    "istTimestamp": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+05:30$" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "localHour": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:00$" },
+    "localMinute": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$" },
+    "hhmm": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+    "tempOrNull": { "type": ["number", "null"], "minimum": -40, "maximum": 60 },
+    "probOrNull": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+  }
+}
