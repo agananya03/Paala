@@ -1,0 +1,25 @@
+# Observed overnight minimum temperature, Fatehpur (Sikar, Rajasthan). Compiled 2026-12-18 from IMD
+# bulletins and press reports (research CSV), Fatehpur rows only. 'morning' = date of the 08:30 IST
+# reading; 'night' = the evening before (Paala's night key). Not interpolated; missing dates are absent.
+# Two Fatehpur instruments exist and can differ by ~3 C (see 2026-01-25). Check URLs before citing.
+morning,night,tmin_c,instrument,confidence,use_in_backtest,date_note,source_type,source_url,published_date
+2025-12-04,2025-12-03,2.2,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,"Wed night, reported Thu",NEWS_WIRE,https://www.theweek.in/wire-updates/national/2025/12/04/des11-rj-weather.html,2025-12-04
+2025-12-05,2025-12-04,1.9,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Friday morning,NEWS_WIRE,https://theprint.in/india/rajasthan-reels-under-intense-cold-conditions-fatehpur-coldest-at-1-9-deg-c/2798926/,2025-12-05
+2025-12-05,2025-12-04,2.3,unclear (DD News),LOW,no,"LOW; says Friday, conflicts with 1.9",OTHER,https://ddnews.gov.in/en/cold-wave-grips-north-and-central-india-rajasthans-fatehpur-at-2-3c-mp-drops-to-1-8c/,2025-12-06
+2025-12-07,2025-12-06,3.5,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,report date,NEWS_WIRE,https://www.newindianexpress.com/nation/2025/dec/07/severe-cold-grips-north-india-imd-warns-of-cold-wave-fog-across-multiple-states,2025-12-07
+2025-12-09,2025-12-08,3.7,unclear,LOW,no,"LOW; 'last 24 hours', morning not stated",OTHER,https://munsifdaily.com/yellow-alert-for-cold-wave-in-five-rajasthan/,2025-12-09
+2025-12-15,2025-12-14,5.3,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Monday,NEWS_WIRE,https://telanganatoday.com/cold-wave-tightens-grip-as-rajasthan-records-sharp-dip-in-night-temperatures,2025-12-15
+2025-12-17,2025-12-16,3.8,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Wednesday,NEWS_WIRE,https://theprint.in/india/temperature-drops-below-4-degrees-in-rajasthans-nagur-sikar/2807552/,2025-12-17
+2025-12-23,2025-12-22,8.6,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Tuesday morning,NEWS_WIRE,https://telanganatoday.com/foggy-conditions-prevail-in-several-districts-of-rajasthan,2025-12-23
+2025-12-30,2025-12-29,4.0,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,"Mon night, reported Tue",NEWS_WIRE,https://www.mid-day.com/news/india-news/article/rajasthan-sees-slight-rise-in-night-temperatures-light-rain-likely-on-dec-31-23609932,2025-12-30
+2026-01-03,2026-01-02,2.8,IMD all-India bulletin,LOW,yes,24 h ending 08:30 Sat; matches IMD bulletin,NEWSPAPER_EN,https://storage.firstindia.co.in/public/epapers/January2026/176746510333.pdf#page=3,2026-01-04
+2026-01-04,2026-01-03,1.1,IMD Fatehpur AWS,MEDIUM,yes,IMD daily info 04 Jan,NEWSPAPER_HI,https://rajasthan.ndtv.in/rajasthan-news/rajasthan-weather-update-5-january-yellow-alert-issued-for-cold-wave-in-over-27-districts-including-jaipur-kota-10319385,2026-01-05
+2026-01-06,2026-01-05,6.7,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Mon night -> Tue morning,NEWS_WIRE,https://telanganatoday.com/mercury-below-10-in-most-parts-of-rajasthan-winter-vacation-extended,2026-01-06
+2026-01-08,2026-01-07,5.5,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Wed night -> Thu morning,NEWS_WIRE,https://www.devdiscourse.com/article/science-environment/3763354-cold-wave-continue-in-rajasthan-sikar-shivers-at-25-degrees-celsius,2026-01-08
+2026-01-11,2026-01-10,-2.0,unspecified (TOI),MEDIUM,yes,Sunday; instrument not named,NEWSPAPER_EN,https://timesofindia.indiatimes.com/city/jaipur/cold-conditions-worsen-across-raj-fatehpur-at-2c-nagaur-1c/articleshow/126470697.cms,2026-01-12
+2026-01-11,2026-01-10,-1.9,unclear (NBT),LOW,no,LOW; instrument/date unclear,NEWSPAPER_HI,https://navbharattimes.indiatimes.com/state/rajasthan/sikar/fatehpur-shekhawati-temperature-cold-wave-continues-as-temp-stays-below-freezing-point/articleshow/126475763.cms,2026-01-12
+2026-01-11,2026-01-10,-3.4,ARS Fatehpur (research station),LOW,no,separate instrument; IMD named Pilani 1.2 C as plains lowest that day,NEWSPAPER_HI,https://rajasthan.ndtv.in/rajasthan-news/rajasthan-weather-temperature-drops-to-minus-3-4-degrees-in-fatehpur-causing-difficulties-due-to-cold-wave-and-fog-10651057,2026-01-11
+2026-01-12,2026-01-11,-0.4,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Monday,NEWS_WIRE,https://www.theweek.in/wire-updates/national/2026/01/12/fatehpur-coldest-in-rajasthan-at-minus-0.4-deg-celsius-as-severe-cold-wave-grips-state.html,2026-01-12
+2026-01-25,2026-01-24,-2.7,IMD all-India bulletin,HIGH,yes,IMD PR 25 Jan 1345 IST + 29 Jan (verified),IMD_PRESS_RELEASE,https://internal.imd.gov.in/press_release/20260129_pr_4694.pdf#page=1,2026-01-29
+2026-01-25,2026-01-24,0.7,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Sunday; CONFLICTS with IMD -2.7 same morning (verified page),NEWS_WIRE,https://www.theweek.in/wire-updates/national/2026/01/25/northerly-winds-bring-down-mercury-in-rajasthan-rainfall-likely-in-next-two-days.html,2026-01-25
+2026-01-26,2026-01-25,0.1,IMD/Met Centre Jaipur (via PTI),MEDIUM,yes,Monday morning,NEWS_WIRE,https://theprint.in/india/rajasthan-western-disturbance-to-bring-rain-thunderstoms-on-january-26-27/2836614/,2026-01-26
