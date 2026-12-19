@@ -8,7 +8,7 @@ replay  historical forecast ("as issued") for 17:00 `night` -> 09:00 next day; e
         observed = ERA5 (models=era5, so the label is true) minimum over 18:00 -> 09:00.
 fixture env INGEST_FIXTURE=1: return a saved ingest output instead of calling Open-Meteo, from
         FIXTURE_PATH (local file) or s3://FIXTURE_BUCKET/FIXTURE_KEY (live) / FIXTURE_KEY_REPLAY.
-        A live fixture is moved to tonight and stamped fetched-now, so the model doesn't call it stale.
+        Fixtures are stamped fetched-now (else the model calls them stale); a live one also moves to tonight.
 """
 import json
 import os
@@ -103,5 +103,7 @@ def from_fixture(field: dict, mode: str, night: date, now: datetime) -> dict:
         shift = datetime.combine(night, NIGHT_START) - datetime.fromisoformat(data["hourly"]["time"][0])
         data["hourly"]["time"] = [(datetime.fromisoformat(t) + shift).strftime(om.FMT)
                                   for t in data["hourly"]["time"]]
-        data["fetchedAt"] = now.isoformat()
+    # both modes: the saved copy is served now. Without this a replay fixture turns "stale" 6 h after it was
+    # saved and the model gives no advice (an archived forecast for a past night doesn't age).
+    data["fetchedAt"] = now.isoformat()
     return data

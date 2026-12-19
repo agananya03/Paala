@@ -124,21 +124,26 @@ Resources:
         - DynamoDBCrudPolicy:
             TableName: !Ref RunsTable
 
-  # ---------------- STUBS: swap CodeUri when real code arrives (Fri 7 PM) ----------------
-  # IngestFn  -> functions/ingest/            (P1)
-  # ModelFn   -> ../model/                    (P1, handler: handler.lambda_handler, 512 MB, 60 s)
+  # ---------------- P1: real ingest + model (stubs/ingest, stubs/model no longer used) ----------------
   # NotifyFn  -> ../alerts/functions/notify/  (P4, 512 MB, 60 s + Bedrock/Polly/S3/SNS/DDB/SSM policies)
   IngestFn:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: stubs/ingest/
-      Handler: app.lambda_handler
+      CodeUri: functions/ingest/        # stdlib only; calls Open-Meteo over HTTPS (10 s timeout per call)
+      Handler: handler.lambda_handler
+      # Fixture mode (no Open-Meteo): uncomment, upload the two fixtures, grant s3:GetObject on the bucket.
+      # Environment:
+      #   Variables:
+      #     INGEST_FIXTURE: "1"
+      #     FIXTURE_BUCKET: <bucket>
+      #     FIXTURE_KEY: fixtures/ingest_output_sample.json
+      #     FIXTURE_KEY_REPLAY: fixtures/ingest_output_replay_2026-01-24.json
 
   ModelFn:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: stubs/model/
-      Handler: app.lambda_handler
+      CodeUri: ../model/                # needs numpy (model/requirements.txt): build with --use-container
+      Handler: handler.lambda_handler
       MemorySize: 512
       Timeout: 60
 

@@ -37,7 +37,7 @@ Replaces `infra/stubs/ingest`. Event in, ingest output out (`contracts/ingest_ou
 |---|---|---|
 | live | forecast + ensemble (71 members) | 36 from **17:00 of `night`**, also for runs after midnight |
 | replay | historical forecast ("as issued") + ERA5 (`models=era5`) overnight minimum | 17:00 → 09:00 (17) |
-| fixture (`INGEST_FIXTURE=1`) | a saved ingest output from S3 (or `FIXTURE_PATH` locally) | live fixtures are moved to tonight and stamped fetched-now, so the model doesn't mark them stale |
+| fixture (`INGEST_FIXTURE=1`) | a saved ingest output from S3 (or `FIXTURE_PATH` locally) | every fixture is stamped fetched-now, so the model doesn't mark it stale; a live fixture is also moved to tonight |
 
 - If `night` is missing, ingest uses the same rule as list_fields: before 12:00 belongs to the previous evening.
 - **Errors are raised and never retried in code.** Open-Meteo HTTP errors raise `OpenMeteoError`, so the ASL's retries and catch handle them. Replay raises if ERA5 has no data yet for that night (ERA5 lags about 5 days).
