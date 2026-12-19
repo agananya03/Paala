@@ -1,6 +1,16 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Paala - frost alert pipeline (P2 orchestration skeleton with stub Lambdas)
+Description: Paala - frost alert pipeline (data/model, orchestration, HTTP API, alerts)
+
+Parameters:
+  TelegramBotUsername:
+    Type: String
+    Default: PaalaAlertBot
+    Description: Bot username for the t.me deep link the API returns (without @)
+  BedrockModelId:
+    Type: String
+    Default: apac.amazon-nova-lite-v1:0
+    Description: Converse model / inference profile for the alert rewrite (needs model access in the console)
 
 Globals:
   Function:
@@ -124,8 +134,7 @@ Resources:
         - DynamoDBCrudPolicy:
             TableName: !Ref RunsTable
 
-  # ---------------- P1: real ingest + model (stubs/ingest, stubs/model no longer used) ----------------
-  # NotifyFn  -> ../alerts/functions/notify/  (P4, 512 MB, 60 s + Bedrock/Polly/S3/SNS/DDB/SSM policies)
+  # ---------------- P1: real ingest + model (stubs/ no longer used) ----------------
   IngestFn:
     Type: AWS::Serverless::Function
     Properties:
@@ -147,17 +156,116 @@ Resources:
       MemorySize: 512
       Timeout: 60
 
+  # ---------------- P4: alerts (docs/alerts.md) ----------------
   NotifyFn:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: stubs/notify/
-      Handler: app.lambda_handler
+      CodeUri: ../alerts/functions/notify/
+      Handler: handler.lambda_handler
       MemorySize: 512
       Timeout: 60
       Environment:
         Variables:
           AUDIO_BUCKET: !Ref AudioBucket
           ALERT_EMAIL_TOPIC_ARN: !Ref AlertTopic
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          POLLY_VOICE_ID: Kajal
+          # Telegram bot token: SSM SecureString /paala/telegram/token (create it in the console first)
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - S3WritePolicy:
+            BucketName: !Ref AudioBucket
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertTopic.TopicName
+        - SSMParameterReadPolicy:
+            ParameterName: paala/telegram/*
+        - CloudWatchPutMetricPolicy: {}
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: '*'
+            - Effect: Allow           # Converse uses InvokeModel; the apac.* profile spans several regions
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: '*'
+
+  TelegramWebhookFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../alerts/functions/telegram_webhook/
+      Handler: handler.lambda_handler
+      # webhook secret: SSM SecureString /paala/telegram/webhook_secret (same value given to setWebhook)
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FieldsTable
+        - SSMParameterReadPolicy:
+            ParameterName: paala/telegram/*
+      Events:
+        Webhook:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PaalaHttpApi
+            Path: /telegram/webhook
+            Method: POST
+
+  # ---------------- P3: HTTP API (infra/functions/api/README.md) ----------------
+  PaalaHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']             # tighten to the Amplify domain once it exists
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 600
+
+  ApiFn:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild              # sam build runs npm install + esbuild (package.json "type": "module")
+      BuildProperties:
+        EntryPoints: [src/handler.ts]
+        Format: esm
+        OutExtension: ['.js=.mjs']
+        Target: es2022
+        External: ['@aws-sdk/*']        # SDK v3 ships with the nodejs22.x runtime
+        Minify: false
+        Sourcemap: false
+    Properties:
+      CodeUri: functions/api/
+      Handler: handler.handler
+      Runtime: nodejs22.x
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref PaalaStateMachine
+          TELEGRAM_BOT_USERNAME: !Ref TelegramBotUsername
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FieldsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RunsTable
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt PaalaStateMachine.Name
+      Events:
+        CreateField:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /fields, Method: POST}
+        GetField:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}', Method: GET}
+        Tonight:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/tonight', Method: GET}
+        Replay:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /replay, Method: POST}
+        GetRun:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/runs/{runId}', Method: GET}
+        Health:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /health, Method: GET}
 
   # ---------------- State machine ----------------
   PaalaStateMachine:
@@ -203,6 +311,9 @@ Resources:
             Input: '{"mode":"live","trigger":"daily1630"}'
 
 Outputs:
+  ApiUrl:
+    Description: Website NEXT_PUBLIC_API_URL; Telegram webhook = ApiUrl + /telegram/webhook
+    Value: !Sub https://${PaalaHttpApi}.execute-api.${AWS::Region}.amazonaws.com
   StateMachineArn:
     Value: !Ref PaalaStateMachine
   AudioBucketName:
