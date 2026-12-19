@@ -14,6 +14,102 @@ body {
 body {
   background: #f8f7f2;
   color: #1c241b;
+  /* the full-bleed intro uses 100vw; clip (unlike hidden) keeps position: sticky working */
+  overflow-x: clip;
+}
+
+/* ── 3D intro on `/` ─────────────────────────────────────────────── */
+.intro-bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+.intro-track {
+  height: 400vh;
+  height: 400svh;
+}
+.intro-frame {
+  height: 100vh;
+  height: 100svh;
+}
+.intro-min-frame {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+/* letter-spacing breaks the Devanagari headline (shirorekha) */
+[data-lang="hi"] .hud-track {
+  letter-spacing: 0.02em;
+}
+.intro-leader {
+  will-change: transform, opacity;
+}
+.intro-leader-dot {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  border: 1.5px solid #a8e1ff;
+  box-shadow: 0 0 12px #a8e1ff;
+}
+.intro-leader-line {
+  position: absolute;
+  left: 4px;
+  top: -1px;
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, #a8e1ff, rgba(168, 225, 255, 0.4));
+  transform-origin: 0 0;
+  transform: rotate(-32deg);
+}
+.intro-leader-label {
+  position: absolute;
+  left: 58px;
+  top: -52px;
+  white-space: nowrap;
+  border-left: 1px solid rgba(168, 225, 255, 0.5);
+  padding-left: 8px;
+}
+.intro-leader[data-side="left"] .intro-leader-line {
+  left: auto;
+  right: 4px;
+  transform-origin: 100% 0;
+  transform: rotate(32deg);
+}
+.intro-leader[data-side="left"] .intro-leader-label {
+  left: auto;
+  right: 58px;
+  text-align: right;
+  border-left: 0;
+  border-right: 1px solid rgba(168, 225, 255, 0.5);
+  padding-left: 0;
+  padding-right: 8px;
+}
+@media (max-width: 639px) {
+  .intro-leader-line {
+    width: 36px;
+  }
+  .intro-leader-label {
+    left: 32px;
+    top: -44px;
+    width: 42vw;
+    white-space: normal;
+  }
+  .intro-leader[data-side="left"] .intro-leader-label {
+    right: 32px;
+  }
+}
+@keyframes intro-hint {
+  0%, 100% { transform: translateY(0); opacity: 0.7; }
+  50% { transform: translateY(6px); opacity: 1; }
+}
+.intro-scroll-hint {
+  animation: intro-hint 2.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-scroll-hint {
+    animation: none;
+  }
 }
 
 .leaflet-container {
