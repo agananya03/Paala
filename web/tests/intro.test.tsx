@@ -13,9 +13,6 @@ import {
 import { LanguageProvider } from "../lib/i18n";
 import LandingPage from "../app/page";
 
-// jsdom has no canvas: behave like a phone without WebGL (quietly).
-HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement["getContext"];
-
 const desktop: IntroEnv = { webgl: true, reducedMotion: false, saveData: false, cores: 8, memoryGb: 8, narrow: false };
 
 describe("intro timeline", () => {

@@ -7,6 +7,10 @@ import { clamp01, smoothstep } from "../../lib/introTimeline";
 
 export interface FrostSceneOptions {
   lite: boolean;
+  /** Move the subject right by this fraction of the width on wide frames (room for text on the left). */
+  subjectOffsetX?: number;
+  /** Move the subject up by this fraction of the height (fields fill more of a full-page backdrop). */
+  subjectOffsetY?: number;
 }
 
 export interface FrameInput {
@@ -131,7 +135,7 @@ function glowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function createFrostScene(canvas: HTMLCanvasElement, { lite }: FrostSceneOptions): FrostScene {
+export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffsetX = 0, subjectOffsetY = 0 }: FrostSceneOptions): FrostScene {
   const pixelRatio = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 1.75);
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -426,6 +430,10 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite }: FrostScene
       aspect = width / Math.max(height, 1);
       camera.aspect = aspect;
       camera.fov = aspect < 0.8 ? 62 : 45;
+      const shift = aspect > 1.4 ? subjectOffsetX : 0;
+      if (shift || subjectOffsetY)
+        camera.setViewOffset(width, height, -shift * width, subjectOffsetY * height, width, height);
+      else camera.clearViewOffset();
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     },

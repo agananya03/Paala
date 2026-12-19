@@ -5,6 +5,10 @@ import { createReplay, getRun } from "../../lib/api";
 import { useLanguage, type MessageKey } from "../../lib/i18n";
 import type { ReplayRequest, RunResponse } from "../../lib/types";
 import ReplayChart from "../../components/ReplayChart";
+import LevelBadge from "../../components/LevelBadge";
+import PageBand from "../../components/scene/PageBand";
+import { frostAmount } from "../../lib/introTimeline";
+import { useSceneFrost } from "../../lib/sceneState";
 
 interface Preset {
   id: string;
@@ -88,13 +92,12 @@ export default function ReplayPage() {
 
   const output = run?.output;
   const observed = run?.observed || output?.observed || null;
+  // The site-wide 3D field frosts over as much as the replayed night did.
+  useSceneFrost(output?.summary.minCanopy != null ? frostAmount(output.summary.minCanopy) : null);
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-stone-900">{t("replayTitle")}</h1>
-        <p className="mt-1 text-sm text-stone-600">{t("replayIntro")}</p>
-      </div>
+      <PageBand title={t("replayTitle")} intro={t("replayIntro")} />
 
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((preset) => (
@@ -103,7 +106,7 @@ export default function ReplayPage() {
             type="button"
             disabled={running}
             onClick={() => void startReplay(preset.request)}
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-800 hover:border-emerald-600 hover:text-emerald-800 disabled:opacity-60"
+            className="glass-button font-mono"
           >
             {t(preset.labelKey)}
           </button>
@@ -111,30 +114,28 @@ export default function ReplayPage() {
       </div>
 
       {running && (
-        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">{t("running")}</div>
+        <div className="glass-info p-4 text-sm text-sky-100">{t("running")}</div>
       )}
       {timedOut && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{t("pollingTimeout")}</div>
+        <div className="glass-warn p-4 text-sm text-amber-100">{t("pollingTimeout")}</div>
       )}
       {error && (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+        <div role="alert" className="glass-error p-4 text-sm text-red-100">
           {error}
         </div>
       )}
 
       {run && (
-        <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5">
+        <section className="glass space-y-4 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-semibold text-stone-900">{t("replayResult")}</h2>
-              <p className="text-sm text-stone-600">
+              <h2 className="text-lg font-semibold text-white">{t("replayResult")}</h2>
+              <p className="font-mono text-sm text-white/60">
                 {t("night")}: {run.night} · {run.status}
               </p>
             </div>
             {output && (
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-800 ring-1 ring-emerald-200">
-                {output.summary.level}
-              </span>
+              <LevelBadge level={output.summary.level} />
             )}
           </div>
 
@@ -142,29 +143,29 @@ export default function ReplayPage() {
             <>
               <ReplayChart output={output} observed={observed} />
               <div className="grid gap-3 text-sm sm:grid-cols-3">
-                <div className="rounded-xl bg-stone-50 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t("observedMin")}</p>
-                  <p className="mt-1 text-lg font-bold text-stone-900">
+                <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+                  <p className="hud-label">{t("observedMin")}</p>
+                  <p className="mt-1 font-mono text-lg font-bold text-white">
                     {observed ? `${observed.minT2m}°C` : "--"}
                   </p>
                 </div>
-                <div className="rounded-xl bg-stone-50 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t("forecastErrorBand")}</p>
-                  <p className="mt-1 text-lg font-bold text-stone-900">
+                <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+                  <p className="hud-label">{t("forecastErrorBand")}</p>
+                  <p className="mt-1 font-mono text-lg font-bold text-white">
                     ±{output.params.sigma}°C
                   </p>
                 </div>
-                <div className="rounded-xl bg-stone-50 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t("coldestAt")}</p>
-                  <p className="mt-1 text-lg font-bold text-stone-900">
+                <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+                  <p className="hud-label">{t("coldestAt")}</p>
+                  <p className="mt-1 font-mono text-lg font-bold text-white">
                     {output.summary.coldestHour?.slice(11, 16) || "--:--"}
                   </p>
                 </div>
               </div>
-              <p className="text-xs leading-5 text-stone-500">{t("replayCaption")}</p>
+              <p className="text-xs leading-5 text-white/60">{t("replayCaption")}</p>
             </>
           ) : (
-            <p className="text-sm text-stone-600">{run.status === "RUNNING" ? t("replayNeedsOutput") : t("noOutput")}</p>
+            <p className="text-sm text-white/70">{run.status === "RUNNING" ? t("replayNeedsOutput") : t("noOutput")}</p>
           )}
         </section>
       )}

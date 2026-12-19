@@ -108,6 +108,7 @@ export const en = {
   introSkip: "Skip intro",
   introEnter: "Enter Paala",
   introReplay: "Replay intro",
+  homeExample: "Example",
   introSceneLabel: "Animated night view: a mustard field near Fatehpur cools below 0 °C and frost forms on the flowers.",
 } as const;
 
@@ -218,6 +219,7 @@ export const hi: Record<MessageKey, string> = {
   introSkip: "इंट्रो छोड़ें",
   introEnter: "पाला में आगे बढ़ें",
   introReplay: "इंट्रो फिर से देखें",
+  homeExample: "उदाहरण",
   introSceneLabel: "रात का एनिमेटेड दृश्य: फतेहपुर के पास सरसों का खेत 0 °C से नीचे ठंडा होता है और फूलों पर पाला जमता है।",
 };
 
@@ -242,6 +244,10 @@ export function LanguageProvider({ children, initialLang = "hi" }: { children: R
       // ignore storage failures (private mode, tests, etc.)
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const setLang = (next: Lang) => {
     setLangState(next);

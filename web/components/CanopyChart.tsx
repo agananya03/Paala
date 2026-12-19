@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import type { HourlyPoint, ModelOutput } from "../lib/types";
 import { useLanguage } from "../lib/i18n";
+import { chartTheme as c } from "../lib/chartTheme";
 
 interface ChartRow {
   time: string;
@@ -38,27 +39,30 @@ export default function CanopyChart({ output }: { output: ModelOutput }) {
     <div className="h-72 w-full" role="img" aria-label={t("chartTitle")}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
-          <XAxis dataKey="time" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-          <YAxis yAxisId="temp" tick={{ fontSize: 11 }} unit="°C" domain={["auto", "auto"]} />
-          <YAxis yAxisId="prob" orientation="right" tick={{ fontSize: 11 }} unit="%" domain={[0, 100]} />
+          <CartesianGrid strokeDasharray="3 3" stroke={c.grid} />
+          <XAxis dataKey="time" tick={c.axis.tick} stroke={c.axis.stroke} interval="preserveStartEnd" />
+          <YAxis yAxisId="temp" tick={c.axis.tick} stroke={c.axis.stroke} unit="°C" domain={["auto", "auto"]} />
+          <YAxis yAxisId="prob" orientation="right" tick={c.axis.tick} stroke={c.axis.stroke} unit="%" domain={[0, 100]} />
           <Tooltip
+            contentStyle={c.tooltip.contentStyle}
+            labelStyle={c.tooltip.labelStyle}
+            cursor={c.tooltip.cursor}
             formatter={(value: unknown, name: unknown) => {
               const label = String(name);
               if (label === t("frostProb")) return [`${value}%`, label];
               return [`${value}°C`, label];
             }}
           />
-          <Legend />
-          <ReferenceLine yAxisId="temp" y={0} stroke="#1d4ed8" strokeDasharray="4 4" label={t("freezingLine")} />
+          <Legend wrapperStyle={c.legend} />
+          <ReferenceLine yAxisId="temp" y={0} stroke={c.freezing} strokeDasharray="4 4" label={{ value: t("freezingLine"), ...c.refLabel, position: "insideTopLeft" }} />
           <Area
             yAxisId="prob"
             type="monotone"
             dataKey="frostPct"
             name={t("frostProb")}
-            stroke="#d97706"
-            fill="#fde68a"
-            fillOpacity={0.35}
+            stroke={c.frost}
+            fill={c.frost}
+            fillOpacity={0.16}
             connectNulls={false}
           />
           <Line
@@ -66,7 +70,7 @@ export default function CanopyChart({ output }: { output: ModelOutput }) {
             type="monotone"
             dataKey="t2m"
             name={t("airTemp")}
-            stroke="#475569"
+            stroke={c.air}
             strokeWidth={2}
             dot={false}
             connectNulls={false}
@@ -76,7 +80,7 @@ export default function CanopyChart({ output }: { output: ModelOutput }) {
             type="monotone"
             dataKey="tCanopy"
             name={t("canopyTemp")}
-            stroke="#047857"
+            stroke={c.canopy}
             strokeWidth={2.5}
             dot={false}
             connectNulls={false}

@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage, type MessageKey } from "../../lib/i18n";
+import { useSceneState } from "../../lib/sceneState";
 import { chooseIntroMode, introModeOverride, readIntroEnv, type IntroMode } from "../../lib/introCapability";
 import { INTRO_BEATS, beatOpacity, clamp01, introStateAt, smoothstep, type IntroBeatId } from "../../lib/introTimeline";
 import { IntroTitle, IntroTopBar } from "./IntroChrome";
@@ -34,6 +35,7 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const leaderRef = useRef<HTMLDivElement>(null);
   const seenRef = useRef(false);
+  const { setIntroActive } = useSceneState();
 
   const markSeen = useCallback(() => {
     if (seenRef.current) return;
@@ -67,6 +69,12 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
     let raf = 0;
     let visible = true;
     let lastStep = -1;
+    let covering: boolean | null = null;
+    const reportCovering = (next: boolean) => {
+      if (next === covering) return;
+      covering = next;
+      setIntroActive(next); // pause the site-wide backdrop while the intro covers it
+    };
     const t0 = performance.now();
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -90,6 +98,8 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
         setStep(nextStep);
       }
       if (smooth > 0.97) markSeen();
+      // From the fade-out onward the site backdrop must already be running underneath.
+      reportCovering(smooth < 0.86);
 
       pointer.x += (pointer.tx - pointer.x) * 0.05;
       pointer.y += (pointer.ty - pointer.y) * 0.05;
@@ -123,6 +133,7 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
     // Stop rendering once the intro is scrolled away (saves battery on the home page).
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      if (!visible) reportCovering(false);
       if (visible) kick();
     });
     io.observe(section);
@@ -162,8 +173,9 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
       canvas.removeEventListener("webglcontextlost", onLost);
       scene?.dispose();
       scene = null;
+      setIntroActive(false);
     };
-  }, [mode, markSeen]);
+  }, [mode, markSeen, setIntroActive]);
 
   if (mode === "static") {
     return (
@@ -185,7 +197,7 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
       ref={sectionRef}
       data-lang={lang}
       aria-label={t("brand")}
-      className={`intro-bleed relative -mt-6 mb-10 bg-[#050914] text-white ${animated ? "intro-track" : ""}`}
+      className={`intro-bleed relative -mt-6 mb-10 text-white ${animated ? "intro-track" : "bg-[#050914]"}`}
     >
       {/* Screen readers get the whole story at once; the animated copy below is aria-hidden. */}
       <div className="sr-only">
@@ -198,6 +210,8 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
       </div>
 
       <div ref={frameRef} className="intro-frame sticky top-0 overflow-hidden">
+        {/* Scene layers fade out at the end to reveal the same night field behind the whole site. */}
+        <div className="absolute inset-0" style={{ opacity: 1 - state.wipe }}>
         <div
           className="absolute inset-0"
           style={{
@@ -237,6 +251,8 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
             <span className="block text-[#a8e1ff]">{t("introFieldLabel")}</span>
             <span className="block text-white/70">52 DAS · {state.canopyLabel}</span>
           </span>
+        </div>
+
         </div>
 
         <div className="relative z-10 flex h-full flex-col px-5 pb-6 pt-5 sm:px-10 sm:pb-8" style={{ opacity: hudOpacity }}>
@@ -307,30 +323,22 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
           </div>
         </div>
 
-        {/* Frost-fog wipe into the cream home page */}
-        <div
-          className="pointer-events-none absolute inset-0 z-20"
-          style={{
-            opacity: state.wipe,
-            background: "linear-gradient(to top, #f8f7f2 0%, #f8f7f2 45%, rgba(223,238,250,0.92) 100%)",
-          }}
-        />
         <div
           className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 px-6 text-center"
           style={{ opacity: smoothstep(0.92, 0.98, p), pointerEvents: p > 0.92 ? "auto" : "none" }}
           aria-hidden={p > 0.92 ? undefined : true}
         >
-          <p className="font-mono text-xs uppercase tracking-[0.3em] hud-track text-emerald-800">❄ {t("introKicker")}</p>
-          <p className="text-6xl font-bold tracking-tight text-emerald-900 sm:text-8xl">{t("brand")}</p>
+          <p className="font-mono text-xs uppercase tracking-[0.3em] hud-track text-[#a8e1ff]">❄ {t("introKicker")}</p>
+          <p className="text-6xl font-bold tracking-tight text-white sm:text-8xl">{t("brand")}</p>
           <button
             type="button"
             onClick={skip}
             tabIndex={p > 0.92 ? 0 : -1}
-            className="rounded-xl bg-emerald-800 px-6 py-3 font-semibold text-white shadow hover:bg-emerald-700"
+            className="rounded-xl bg-white px-6 py-3 font-semibold text-emerald-900 shadow hover:bg-lime-50"
           >
             {t("introEnter")} ↓
           </button>
-          <p className="max-w-sm text-xs leading-5 text-stone-600">{t("footerDisclaimer")}</p>
+          <p className="max-w-sm text-xs leading-5 text-white/75">{t("footerDisclaimer")}</p>
         </div>
       </div>
     </section>
