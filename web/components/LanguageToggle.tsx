@@ -12,7 +12,7 @@ export default function LanguageToggle() {
         onClick={() => setLang("hi")}
         aria-pressed={lang === "hi"}
         className={`rounded-full px-3 py-1 text-sm font-medium ${
-          lang === "hi" ? "bg-emerald-700 text-white" : "bg-white text-stone-700 ring-1 ring-stone-300"
+          lang === "hi" ? "bg-emerald-700 text-white" : "bg-white/10 text-white/85 ring-1 ring-white/25 hover:bg-white/15"
         }`}
       >
         {t("hindi")}
@@ -22,7 +22,7 @@ export default function LanguageToggle() {
         onClick={() => setLang("en")}
         aria-pressed={lang === "en"}
         className={`rounded-full px-3 py-1 text-sm font-medium ${
-          lang === "en" ? "bg-emerald-700 text-white" : "bg-white text-stone-700 ring-1 ring-stone-300"
+          lang === "en" ? "bg-emerald-700 text-white" : "bg-white/10 text-white/85 ring-1 ring-white/25 hover:bg-white/15"
         }`}
       >
         {t("english")}

@@ -35,7 +35,8 @@ describe("TonightView", () => {
     expect(screen.getByText("Rameshwar's field")).toBeInTheDocument();
     expect(screen.getByText("HIGH")).toBeInTheDocument();
     expect(screen.getByText("05:00")).toBeInTheDocument();
-    expect(screen.getByText("-0.9°C near the crop")).toBeInTheDocument();
+    expect(screen.getByText("−0.9 °C")).toBeInTheDocument();
+    expect(screen.getByText(/near the crop/)).toBeInTheDocument();
     expect(screen.getByText("77%")).toBeInTheDocument();
     expect(screen.getByText(/Start light irrigation before 22:00/)).toBeInTheDocument();
     expect(screen.getByText("Flowering")).toBeInTheDocument();
@@ -72,5 +73,17 @@ describe("TonightView", () => {
     expect(screen.getByText("NONE")).toBeInTheDocument();
     expect(screen.getByText("No irrigation action needed tonight.")).toBeInTheDocument();
     expect(screen.getByText(/52 days after sowing/)).toBeInTheDocument();
+  });
+});
+
+describe("NightReadout thermometer scale", () => {
+  test("covers tonight's range and puts 0 °C and the minimum inside the bar", async () => {
+    const { thermometerScale } = await import("../components/NightReadout");
+    const s = thermometerScale(output.hourly, -0.9);
+    expect(s.hi).toBe(10); // warmest canopy in the fixture is 9.5 °C
+    expect(s.lo).toBe(-2);
+    expect(s.zero).toBeCloseTo(10 / 12);
+    expect(s.fill).toBeGreaterThan(s.zero);
+    expect(thermometerScale([], null).fill).toBe(0);
   });
 });

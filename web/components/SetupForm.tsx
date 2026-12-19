@@ -7,14 +7,15 @@ import { QRCodeSVG } from "qrcode.react";
 import { createField } from "../lib/api";
 import { useLanguage } from "../lib/i18n";
 import type { Crop, FieldCreatedResponse } from "../lib/types";
+import PageBand from "./scene/PageBand";
 
 const MapPin = dynamic(() => import("./MapPin"), {
   ssr: false,
-  loading: () => <div className="h-60 w-full rounded-xl border border-stone-200 bg-stone-100" />,
+  loading: () => <div className="h-60 w-full rounded-xl border border-white/15 bg-white/5" />,
 });
 
 const inputClass =
-  "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200";
+  "glass-input";
 
 export default function SetupForm() {
   const { lang, t } = useLanguage();
@@ -60,29 +61,26 @@ export default function SetupForm() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-stone-900">{t("setupTitle")}</h1>
-        <p className="mt-1 text-sm text-stone-600">{t("setupIntro")}</p>
-      </div>
+      <PageBand title={t("setupTitle")} intro={t("setupIntro")} />
 
       {result ? (
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-          <h2 className="text-lg font-semibold text-emerald-950">{t("linkTelegram")}</h2>
-          <p className="mt-1 text-sm text-emerald-900">{t("telegramHint")}</p>
+        <section className="glass-advice p-5">
+          <h2 className="text-lg font-semibold text-white">{t("linkTelegram")}</h2>
+          <p className="mt-1 text-sm text-white/80">{t("telegramHint")}</p>
           <div className="mt-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <div className="rounded-xl bg-white p-3 shadow-sm">
               <QRCodeSVG value={result.telegramLink} size={150} />
             </div>
             <div className="space-y-2">
-              <a href={result.telegramLink} target="_blank" rel="noreferrer" className="inline-block break-all font-medium text-emerald-800 underline">
+              <a href={result.telegramLink} target="_blank" rel="noreferrer" className="inline-block break-all font-medium text-[#a8e1ff] underline">
                 {result.telegramLink}
               </a>
-              <p className="text-xs text-stone-600">
+              <p className="font-mono text-xs text-white/60">
                 {t("fieldIdLabel")}: {result.fieldId}
               </p>
               <Link
                 href={`/field/${result.fieldId}`}
-                className="inline-block rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+                className="inline-block rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-lime-50"
               >
                 {t("openField")}
               </Link>
@@ -90,30 +88,30 @@ export default function SetupForm() {
           </div>
         </section>
       ) : (
-        <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+        <form onSubmit={onSubmit} className="glass space-y-4 p-5 sm:p-6">
           <div>
-            <label htmlFor="field-name" className="mb-1 block text-sm font-medium text-stone-800">
+            <label htmlFor="field-name" className="mb-1 block text-sm font-medium text-white/85">
               {t("fieldName")}
             </label>
             <input id="field-name" className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("fieldNamePlaceholder")} required />
           </div>
 
           <div>
-            <p className="mb-1 text-sm font-medium text-stone-800">{t("mapHint")}</p>
+            <p className="mb-1 text-sm font-medium text-white/85">{t("mapHint")}</p>
             <MapPin lat={lat} lon={lon} onPick={(newLat, newLon) => { setLat(newLat); setLon(newLon); }} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="lat" className="mb-1 block text-sm font-medium text-stone-800">{t("latitude")}</label>
+              <label htmlFor="lat" className="mb-1 block text-sm font-medium text-white/85">{t("latitude")}</label>
               <input id="lat" className={inputClass} type="number" step="0.0001" min={-90} max={90} value={lat} onChange={(e) => setLat(Number(e.target.value))} />
             </div>
             <div>
-              <label htmlFor="lon" className="mb-1 block text-sm font-medium text-stone-800">{t("longitude")}</label>
+              <label htmlFor="lon" className="mb-1 block text-sm font-medium text-white/85">{t("longitude")}</label>
               <input id="lon" className={inputClass} type="number" step="0.0001" min={-180} max={180} value={lon} onChange={(e) => setLon(Number(e.target.value))} />
             </div>
             <div>
-              <label htmlFor="crop" className="mb-1 block text-sm font-medium text-stone-800">{t("crop")}</label>
+              <label htmlFor="crop" className="mb-1 block text-sm font-medium text-white/85">{t("crop")}</label>
               <select id="crop" className={inputClass} value={crop} onChange={(e) => setCrop(e.target.value as Crop)}>
                 <option value="mustard">{t("mustard")}</option>
                 <option value="potato">{t("potato")}</option>
@@ -122,26 +120,26 @@ export default function SetupForm() {
               </select>
             </div>
             <div>
-              <label htmlFor="sowing-date" className="mb-1 block text-sm font-medium text-stone-800">{t("sowingDate")}</label>
+              <label htmlFor="sowing-date" className="mb-1 block text-sm font-medium text-white/85">{t("sowingDate")}</label>
               <input id="sowing-date" className={inputClass} type="date" value={sowingDate} onChange={(e) => setSowingDate(e.target.value)} required />
             </div>
             <div>
-              <label htmlFor="power-start" className="mb-1 block text-sm font-medium text-stone-800">{t("powerWindowStart")}</label>
+              <label htmlFor="power-start" className="mb-1 block text-sm font-medium text-white/85">{t("powerWindowStart")}</label>
               <input id="power-start" className={inputClass} type="time" value={powerStart} onChange={(e) => setPowerStart(e.target.value)} required />
             </div>
             <div>
-              <label htmlFor="power-end" className="mb-1 block text-sm font-medium text-stone-800">{t("powerWindowEnd")}</label>
+              <label htmlFor="power-end" className="mb-1 block text-sm font-medium text-white/85">{t("powerWindowEnd")}</label>
               <input id="power-end" className={inputClass} type="time" value={powerEnd} onChange={(e) => setPowerEnd(e.target.value)} required />
             </div>
           </div>
 
           <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium text-stone-800">{t("emailOptional")}</label>
+            <label htmlFor="email" className="mb-1 block text-sm font-medium text-white/85">{t("emailOptional")}</label>
             <input id="email" className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
 
           {error && (
-            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p role="alert" className="glass-error px-3 py-2 text-sm text-red-100">
               {error}
             </p>
           )}
@@ -149,7 +147,7 @@ export default function SetupForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+            className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-emerald-900 shadow hover:bg-lime-50 disabled:opacity-60"
           >
             {submitting ? t("registering") : t("registerField")}
           </button>

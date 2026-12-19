@@ -12,8 +12,173 @@ body {
 }
 
 body {
-  background: #f8f7f2;
+  background: #050914;
   color: #1c241b;
+  /* the full-bleed intro uses 100vw; clip (unlike hidden) keeps position: sticky working */
+  overflow-x: clip;
+}
+
+/* ── Night glass design system (cards over the 3D field) ─────────── */
+@layer components {
+  .glass {
+    @apply rounded-2xl text-white shadow-lg;
+    background: rgba(8, 14, 30, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  /* Tinted variants keep their meaning: advice = green, caution = amber, info = frost blue, error = red */
+  .glass-advice {
+    @apply glass;
+    background: linear-gradient(135deg, rgba(16, 122, 87, 0.42), rgba(8, 14, 30, 0.66) 70%);
+    border-color: rgba(110, 231, 183, 0.35);
+  }
+  .glass-warn {
+    @apply glass;
+    background: linear-gradient(135deg, rgba(146, 98, 14, 0.4), rgba(8, 14, 30, 0.66) 70%);
+    border-color: rgba(252, 211, 77, 0.35);
+  }
+  .glass-info {
+    @apply glass;
+    background: linear-gradient(135deg, rgba(56, 120, 170, 0.35), rgba(8, 14, 30, 0.66) 70%);
+    border-color: rgba(168, 225, 255, 0.35);
+  }
+  .glass-error {
+    @apply glass;
+    background: linear-gradient(135deg, rgba(160, 40, 50, 0.4), rgba(8, 14, 30, 0.66) 70%);
+    border-color: rgba(252, 165, 165, 0.4);
+  }
+  /* Small monospace label, like the intro HUD */
+  .hud-label {
+    @apply font-mono text-[11px] uppercase text-white/60;
+    letter-spacing: 0.16em;
+  }
+  .glass-input {
+    @apply w-full rounded-lg px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none;
+    color-scheme: dark;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .glass-input:focus {
+    border-color: #a8e1ff;
+    box-shadow: 0 0 0 3px rgba(168, 225, 255, 0.2);
+  }
+  .glass-button {
+    @apply rounded-xl px-4 py-2 text-sm font-semibold text-white transition disabled:opacity-60;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+  .glass-button:hover:not(:disabled) {
+    border-color: #a8e1ff;
+    background: rgba(168, 225, 255, 0.12);
+  }
+}
+.glass-input option {
+  background: #0b1222;
+  color: #fff;
+}
+/* letter-spacing breaks the Devanagari headline (shirorekha) */
+html[lang="hi"] .hud-label {
+  letter-spacing: 0.02em;
+}
+
+/* Text that sits directly on the 3D night field */
+.night-text {
+  text-shadow: 0 1px 12px rgba(5, 9, 20, 0.95), 0 0 3px rgba(5, 9, 20, 0.9);
+}
+
+/* ── 3D intro on `/` ─────────────────────────────────────────────── */
+.intro-bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+.intro-track {
+  height: 400vh;
+  height: 400svh;
+}
+.intro-frame {
+  height: 100vh;
+  height: 100svh;
+}
+.intro-min-frame {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+/* letter-spacing breaks the Devanagari headline (shirorekha) */
+[data-lang="hi"] .hud-track {
+  letter-spacing: 0.02em;
+}
+.intro-leader {
+  will-change: transform, opacity;
+}
+.intro-leader-dot {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  border: 1.5px solid #a8e1ff;
+  box-shadow: 0 0 12px #a8e1ff;
+}
+.intro-leader-line {
+  position: absolute;
+  left: 4px;
+  top: -1px;
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, #a8e1ff, rgba(168, 225, 255, 0.4));
+  transform-origin: 0 0;
+  transform: rotate(-32deg);
+}
+.intro-leader-label {
+  position: absolute;
+  left: 58px;
+  top: -52px;
+  white-space: nowrap;
+  border-left: 1px solid rgba(168, 225, 255, 0.5);
+  padding-left: 8px;
+}
+.intro-leader[data-side="left"] .intro-leader-line {
+  left: auto;
+  right: 4px;
+  transform-origin: 100% 0;
+  transform: rotate(32deg);
+}
+.intro-leader[data-side="left"] .intro-leader-label {
+  left: auto;
+  right: 58px;
+  text-align: right;
+  border-left: 0;
+  border-right: 1px solid rgba(168, 225, 255, 0.5);
+  padding-left: 0;
+  padding-right: 8px;
+}
+@media (max-width: 639px) {
+  .intro-leader-line {
+    width: 36px;
+  }
+  .intro-leader-label {
+    left: 32px;
+    top: -44px;
+    width: 42vw;
+    white-space: normal;
+  }
+  .intro-leader[data-side="left"] .intro-leader-label {
+    right: 32px;
+  }
+}
+@keyframes intro-hint {
+  0%, 100% { transform: translateY(0); opacity: 0.7; }
+  50% { transform: translateY(6px); opacity: 1; }
+}
+.intro-scroll-hint {
+  animation: intro-hint 2.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-scroll-hint {
+    animation: none;
+  }
 }
 
 .leaflet-container {

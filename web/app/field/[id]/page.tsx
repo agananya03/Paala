@@ -50,17 +50,17 @@ export default function FieldPage() {
 
   return (
     <div className="space-y-4">
-      <Link href="/" className="text-sm font-medium text-emerald-800 hover:underline">
+      <Link href="/" className="night-text text-sm font-medium text-[#a8e1ff] hover:underline">
         ← {t("backHome")}
       </Link>
       {status === "loading" && (
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 text-stone-600">{t("loading")}</div>
+        <div className="glass p-6 text-white/70">{t("loading")}</div>
       )}
       {status === "pending" && (
-        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-6 text-sky-900">{t("pending")}</div>
+        <div className="glass-info p-6 text-sky-100">{t("pending")}</div>
       )}
       {status === "error" && (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
+        <div role="alert" className="glass-error p-6 text-red-100">
           <p className="font-semibold">{t("loadError")}</p>
           {error && <p className="mt-1 text-sm">{error}</p>}
         </div>

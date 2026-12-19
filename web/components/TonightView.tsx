@@ -6,6 +6,7 @@ import type { FieldRecord, ModelOutput } from "../lib/types";
 import AudioPlayer from "./AudioPlayer";
 import CanopyChart from "./CanopyChart";
 import LevelBadge from "./LevelBadge";
+import NightReadout from "./NightReadout";
 
 function hhmm(localIso: string | null | undefined): string {
   return localIso ? localIso.slice(11, 16) : "--:--";
@@ -37,19 +38,18 @@ export default function TonightView({ field, output }: { field: FieldRecord | nu
     advice = t("watch");
   }
 
-  const minCanopy = summary.minCanopy === null ? "--" : summary.minCanopy.toFixed(1);
   const pFrost = Math.round(summary.pFrostNight * 100);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+        <div className="night-text">
+          <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
             {t("tonightTitle")} · {output.night}
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-stone-900">{field?.name || t("brand")}</h1>
+          <h1 className="mt-1 text-2xl font-bold text-white">{field?.name || t("brand")}</h1>
           {field && (
-            <p className="mt-1 text-xs text-stone-500">
+            <p className="mt-1 text-xs text-white/75">
               {t("fieldIdLabel")}: {field.fieldId}
             </p>
           )}
@@ -58,49 +58,42 @@ export default function TonightView({ field, output }: { field: FieldRecord | nu
       </div>
 
       {output.stale && (
-        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
+        <div role="alert" className="glass-warn px-4 py-3 text-sm font-medium text-amber-100">
           {t("dataOld")}
         </div>
       )}
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t("coldestAt")}</p>
-          <p className="mt-1 text-2xl font-bold text-stone-900">{hhmm(summary.coldestHour)}</p>
-          <p className="mt-1 text-sm text-stone-600">
-            {minCanopy}°C {t("nearCrop")}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t("frostChance")}</p>
-          <p className="mt-1 text-2xl font-bold text-stone-900">{pFrost}%</p>
-          <p className="mt-1 text-sm text-stone-600">
-            {t("frostHours")}: {summary.frostHours}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">{t("lastUpdated")}: {hhmm(output.issuedAt)}</p>
-        </div>
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t("stage")}</p>
-          <p className="mt-1 text-lg font-semibold text-stone-900">{t(stageKey)}</p>
-          <p className="mt-1 text-sm text-stone-600">
+      <NightReadout
+        coldestAt={hhmm(summary.coldestHour)}
+        minCanopy={summary.minCanopy}
+        frostChancePct={pFrost}
+        frostHours={summary.frostHours}
+        lastUpdated={hhmm(output.issuedAt)}
+        hourly={output.hourly}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <section className="glass-advice p-5 sm:col-span-2">
+          <p className="hud-label text-emerald-200/80">{t("advice")}</p>
+          <p className="mt-2 text-xl font-semibold leading-8 text-white">{advice}</p>
+        </section>
+        <section className="glass p-5">
+          <p className="hud-label">{t("stage")}</p>
+          <p className="mt-2 text-xl font-semibold text-[#f7da55]">{t(stageKey)}</p>
+          <p className="mt-1 font-mono text-sm text-white/60">
             {output.stage.gdd !== null ? `GDD ${output.stage.gdd}` : `${output.stage.das} ${t("daysAfterSowing")}`}
           </p>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">{t("advice")}</p>
-        <p className="mt-1 text-lg font-semibold leading-7 text-emerald-950">{advice}</p>
-      </section>
-
-      <section className="rounded-2xl border border-stone-200 bg-white p-4">
-        <h2 className="mb-2 text-base font-semibold text-stone-900">{t("chartTitle")}</h2>
+      <section className="glass p-4 sm:p-5">
+        <h2 className="mb-3 text-base font-semibold text-white">{t("chartTitle")}</h2>
         <CanopyChart output={output} />
       </section>
 
       {output.audioUrl && <AudioPlayer audioUrl={output.audioUrl} />}
 
-      <p className="text-xs leading-5 text-stone-500">{t("footerDisclaimer")}</p>
+      <p className="night-text text-xs leading-5 text-white/70">{t("footerDisclaimer")}</p>
     </div>
   );
 }

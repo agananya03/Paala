@@ -95,6 +95,21 @@ export const en = {
   footerDisclaimer: "This is an estimate, not an official IMD warning. Check with your KVK.",
   backToField: "Back to tonight",
   noOutput: "No output returned.",
+  introKicker: "Fatehpur · Sikar · Rajasthan",
+  introTitleSub: "A frost forecast for one field, not one district.",
+  introBeatDistrict: "Meghdoot tells the district: frost is possible tonight.",
+  introBeatField: "Paala tells one farmer at 5 PM: the flowering mustard in your field drops below 0 °C at 4 AM tonight.",
+  introBeatAction: "Start light irrigation before 10 PM.",
+  introBeatFrost: "By 4 AM, ice forms on the flowers.",
+  introDemoNight: "Demo night 24–25 Jan 2026: IMD recorded −2.7 °C at Fatehpur.",
+  introFieldTime: "Field time",
+  introFieldLabel: "Your field · flowering mustard",
+  introScroll: "Scroll to begin",
+  introSkip: "Skip intro",
+  introEnter: "Enter Paala",
+  introReplay: "Replay intro",
+  homeExample: "Example",
+  introSceneLabel: "Animated night view: a mustard field near Fatehpur cools below 0 °C and frost forms on the flowers.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -191,6 +206,21 @@ export const hi: Record<MessageKey, string> = {
   footerDisclaimer: "यह एक अनुमान है, IMD की आधिकारिक चेतावनी नहीं। अपने KVK से पुष्टि करें।",
   backToField: "आज रात पर वापस",
   noOutput: "कोई आउटपुट नहीं मिला।",
+  introKicker: "फतेहपुर · सीकर · राजस्थान",
+  introTitleSub: "एक ज़िले के लिए नहीं, एक खेत के लिए पाले का अनुमान।",
+  introBeatDistrict: "मेघदूत ज़िले को बताता है: आज रात पाला पड़ सकता है।",
+  introBeatField: "पाला एक किसान को शाम 5 बजे बताता है: आज रात 4 बजे आपके खेत की फूलों वाली सरसों 0 °C से नीचे जाएगी।",
+  introBeatAction: "रात 10 बजे से पहले हल्की सिंचाई शुरू करें।",
+  introBeatFrost: "सुबह 4 बजे तक फूलों पर बर्फ़ जमने लगती है।",
+  introDemoNight: "डेमो रात 24–25 जनवरी 2026: IMD ने फतेहपुर में −2.7 °C दर्ज किया।",
+  introFieldTime: "खेत का समय",
+  introFieldLabel: "आपका खेत · फूलों वाली सरसों",
+  introScroll: "शुरू करने के लिए स्क्रॉल करें",
+  introSkip: "इंट्रो छोड़ें",
+  introEnter: "पाला में आगे बढ़ें",
+  introReplay: "इंट्रो फिर से देखें",
+  homeExample: "उदाहरण",
+  introSceneLabel: "रात का एनिमेटेड दृश्य: फतेहपुर के पास सरसों का खेत 0 °C से नीचे ठंडा होता है और फूलों पर पाला जमता है।",
 };
 
 const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, hi };
@@ -214,6 +244,10 @@ export function LanguageProvider({ children, initialLang = "hi" }: { children: R
       // ignore storage failures (private mode, tests, etc.)
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const setLang = (next: Lang) => {
     setLangState(next);
