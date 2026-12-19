@@ -14,7 +14,7 @@ import numpy as np
 
 from .action import decide_action, reason_codes
 from .canopy import canopy_temp, delta_t, frost_prob
-from .config import (DEFAULT, IST, MAX_NULLS_OVERNIGHT, NIGHT_HOURS, NIGHT_START_HOUR, SIGMA_MEMBER,
+from .config import (IST, params_for, MAX_NULLS_OVERNIGHT, NIGHT_HOURS, NIGHT_START_HOUR, SIGMA_MEMBER,
                      STALE_AFTER_HOURS, Params)
 from .risk import Summary, assess
 from .stage import crop_stage
@@ -89,7 +89,9 @@ def format_facts(summary: Summary, action: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------
-def run(ingest: dict, field: dict, p: Params = DEFAULT, now: Optional[datetime] = None) -> dict:
+def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[datetime] = None) -> dict:
+    # no explicit params -> the location decides whether the Fatehpur calibration applies
+    p = p or params_for(float(ingest["lat"]), float(ingest["lon"]))
     issued = (now or datetime.now(IST)).astimezone(IST).replace(microsecond=0)
     fetched = datetime.fromisoformat(ingest["fetchedAt"])
     night = night_of(ingest)

@@ -116,3 +116,39 @@ def test_handler():
     from handler import lambda_handler
     out = lambda_handler({"ingest": SAMPLE_IN, "field": {**DEMO_FIELD, "runId": "r_x"}}, None)
     assert out["runId"] == "r_x"
+
+
+# ---------------------------------------------------------------------------------------------------
+# the measured bias applies only near Fatehpur
+from paala_model.config import CALIBRATION_RADIUS_KM, DEFAULT, UNCALIBRATED_SIGMA, distance_km, params_for  # noqa: E402
+
+
+def test_distance_km_is_sane():
+    assert distance_km(27.99, 74.95, 27.99, 74.95) == 0
+    assert 140 < distance_km(27.99, 74.95, 26.91, 75.79) < 150          # Fatehpur -> Jaipur ~145 km
+
+
+def test_params_near_fatehpur_keep_the_measured_bias():
+    assert params_for(28.10, 75.05) == DEFAULT                          # ~15 km away
+    assert DEFAULT.bias == -3.6
+
+
+def test_params_far_away_drop_the_bias_and_widen_sigma():
+    p = params_for(30.90, 75.85)                                        # Ludhiana, Punjab
+    assert (p.bias, p.sigma, p.version) == (0.0, UNCALIBRATED_SIGMA, DEFAULT.version)
+
+
+@pytest.mark.parametrize("lat,lon,bias", [(27.99, 74.95, -3.6), (26.91, 75.79, 0.0)])
+def test_run_picks_params_from_the_field_location(lat, lon, bias, model_validator):
+    ingest = {**load(FIXTURES / "ingest_output_replay_2026-01-24.json"), "lat": lat, "lon": lon}
+    out = run(ingest, REPLAY_FIELD, now=ISSUED)
+    assert _errors(model_validator, out) == []
+    assert out["params"]["bias"] == bias
+    if bias == 0.0:   # same weather, no Fatehpur cold-pocket correction -> no frost warning
+        assert out["summary"]["minCanopy"] > 1 and out["summary"]["level"] in ("NONE", "LOW")
+
+
+def test_explicit_params_are_never_overridden():
+    ingest = {**load(FIXTURES / "ingest_output_replay_2026-01-24.json"), "lat": 30.9, "lon": 75.85}
+    assert run(ingest, REPLAY_FIELD, p=DEFAULT, now=ISSUED)["params"]["bias"] == -3.6
+    assert CALIBRATION_RADIUS_KM == 25.0
