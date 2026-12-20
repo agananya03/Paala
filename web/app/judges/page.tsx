@@ -1,3 +1,4 @@
+import FarmSimulation from "./FarmSimulation";
 import DecisionLab from "../../components/DecisionLab";
 import Link from "next/link";
 import { TRACK_RECORD as record } from "../../lib/trackRecord";
@@ -16,11 +17,13 @@ export default function JudgesPage() {
         <h1 className="text-3xl font-bold sm:text-5xl">From a weather forecast to a farmer’s decision</h1>
         <p className="max-w-2xl text-lg">Will frost threaten this crop tonight? If watering could help, can the farmer start while the pump has power?</p>
         <nav aria-label="Walkthrough sections" className="flex flex-wrap gap-2">
-          <a className="glass-button" href="#example">Try a past night</a>
+          <a className="glass-button" href="#simulate">Try the farm demo</a>
+          <a className="glass-button" href="#example">Test past decisions</a>
           <a className="glass-button" href="#results">Check results</a>
           <a className="glass-button" href="#architecture">Explore the architecture</a>
         </nav>
       </header>
+      <FarmSimulation />
       <section className="glass space-y-4 p-6">
         <h2 className="text-2xl font-bold">How the warning works</h2>
         <div className="pipeline" aria-label="Weather to alert workflow">

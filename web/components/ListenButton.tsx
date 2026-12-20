@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../lib/i18n";
 
 /** On-demand device speech. Never send account, contact or location data. */
-export default function ListenButton({ text }: { text: string }) {
-  const { lang, t } = useLanguage();
+export default function ListenButton({ text, voiceLang }: { text: string; voiceLang?: "hi" | "en" }) {
+  const { lang: pageLang, t } = useLanguage();
+  const lang = voiceLang ?? pageLang;
   const active = useRef<SpeechSynthesisUtterance | null>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);

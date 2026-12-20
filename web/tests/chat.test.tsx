@@ -91,3 +91,22 @@ test("long answers fit the history contract and mismatched grounding is rejected
   const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
   expect(JSON.parse(String(init.body)).history[0].text).toHaveLength(500);
 });
+
+test("a promise-returning browser scroll does not break the conversation", async () => {
+  vi.stubEnv("NEXT_PUBLIC_USE_MOCKS", "");
+  stubFetch();
+  const saved = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+  const scroll = vi.fn(async () => {});
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scroll });
+  try {
+    const { default: ChatWidget } = await import("../components/ChatWidget");
+    render(<LanguageProvider initialLang="en"><ChatWidget /></LanguageProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Paala" }));
+    fireEvent.click(screen.getByRole("button", { name: "Will frost come tonight?" }));
+    expect(await screen.findByText(reply.answer)).toBeInTheDocument();
+    expect(scroll).toHaveBeenCalled();
+  } finally {
+    if (saved) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", saved);
+    else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  }
+});

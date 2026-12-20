@@ -44,7 +44,10 @@ function Conversation({ fieldId }: { fieldId?: string }) {
 
   useEffect(() => setCanSpeak(!!speechRecognition()), []);
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
-  useEffect(() => end.current?.scrollIntoView?.({ block: "end" }), [messages, busy]);
+  useEffect(() => {
+    // Some browsers return a promise here. React effects may only return cleanup functions.
+    end.current?.scrollIntoView?.({ block: "end" });
+  }, [messages, busy]);
   useEffect(() => () => recognizer.current?.abort?.(), []);
 
   function close() {

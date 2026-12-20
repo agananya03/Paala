@@ -11,7 +11,11 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const question = typeof body?.question === "string" ? body.question.trim() : "";
   const lang = body?.lang ?? "hi";
-  if (!question || question.length > 500 || !["hi", "en"].includes(lang)) {
+  const history = body?.history ?? [];
+  if (!Array.isArray(history) || history.length > 6 || history.some(turn =>
+    !["user", "assistant"].includes(turn?.role) || typeof turn.text !== "string" ||
+    !turn.text.trim() || turn.text.length > 500
+  ) || !question || question.length > 500 || !["hi", "en"].includes(lang)) {
     return Response.json({ error: { code: "invalid_request" } }, { status: 400 });
   }
   try {
@@ -21,7 +25,7 @@ export async function POST(request: Request) {
         { cwd: resolve(process.cwd(), "../alerts/functions/notify"), timeout: 5000, windowsHide: true },
         (error, stdout) => error ? reject(error) : accept(stdout));
       child.stdin?.on("error", reject);
-      child.stdin?.end(JSON.stringify({ question, lang, demo: true }));
+      child.stdin?.end(JSON.stringify({ question, lang, history, demo: true }));
     });
     return Response.json(JSON.parse(output), { headers: { "Cache-Control": "no-store" } });
   } catch {

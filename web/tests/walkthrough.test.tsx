@@ -8,7 +8,7 @@ import { TRACK_RECORD } from "../lib/trackRecord";
 afterEach(() => vi.unstubAllGlobals());
 
 test("the public walkthrough includes misses and false alarms alongside hits", () => {
-  render(<JudgesPage />);
+  render(<LanguageProvider initialLang="en"><JudgesPage /></LanguageProvider>);
   const article = screen.getByRole("article");
   expect(article).toHaveAttribute("lang", "en");
   expect(article).toHaveTextContent(`${TRACK_RECORD.paala.missed} missed`);
@@ -18,7 +18,7 @@ test("the public walkthrough includes misses and false alarms alongside hits", (
 });
 
 test("a threshold change applies only to the selected example", () => {
-  render(<JudgesPage />);
+  render(<LanguageProvider initialLang="en"><JudgesPage /></LanguageProvider>);
   fireEvent.click(screen.getByRole("button", { name: "missed" }));
   expect(screen.getByText("No warning.")).toBeInTheDocument();
   fireEvent.change(screen.getByRole("slider"), { target: { value: "100" } });

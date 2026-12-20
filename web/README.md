@@ -20,7 +20,13 @@ npm run dev
 
 Visit `http://localhost:3000/demo` in development for a public Fatehpur forecast.
 This runs the repository's Python model against Open-Meteo and requires Python, numpy,
-jsonschema and internet access. Samples are available only to Vitest.
+jsonschema and internet access. Mock API responses are available only to Vitest.
+
+For a local chat demo, leave `NEXT_PUBLIC_API_URL` empty and open Ask Paala on
+the homepage. The development server calls the Python guide and the historical
+January replay without AWS. Try “Sarso mein paani kab du?” then “Kyun?”.
+The selected language controls the reply. Recent turns stay in the active
+conversation and switching fields resets it. Production requires the API URL.
 
 Private pages require a deployed SAM stack. Set the stack's `WebOrigin` parameter to
 the exact frontend origin without a trailing slash. The development default is
@@ -52,6 +58,6 @@ npm run build
 
 - App root: `web/`
 - Build command: `npm run build`
-- Env: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_USE_MOCKS=0`
+- Set the four deployment values above before building. Use `NEXT_PUBLIC_USE_MOCKS=0`.
 - Dynamic route `/field/[id]` uses client-side routing; Amplify SSR hosting is the simplest fit.
 - Leaflet tiles require outbound browser access to `tile.openstreetmap.org`.

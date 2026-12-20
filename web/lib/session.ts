@@ -1,3 +1,4 @@
+import { forgetForecast } from "./savedForecast";
 import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 
 const issuer = process.env.NEXT_PUBLIC_COGNITO_ISSUER;
@@ -30,17 +31,25 @@ export async function signIn() {
 
 export async function finishLogin() {
   const user = await client().signinRedirectCallback();
+  forgetForecast();
   const path = (user.state as {returnTo?: string} | undefined)?.returnTo;
   const target = new URL(path || "/fields", location.origin);
   location.replace(target.origin === location.origin ? target.href : "/fields");
 }
 
 export async function signOut() {
+  forgetForecast();
   await client().removeUser();
   const url = new URL("/logout", domain);
   url.searchParams.set("client_id", clientId!);
   url.searchParams.set("logout_uri", location.origin + "/");
   location.replace(url.href);
+}
+
+export async function forecastOwner() {
+  if (!configured) return "";
+  const user = await client().getUser();
+  return user && !user.expired && user.profile.sub ? JSON.stringify([issuer, clientId, user.profile.sub]) : "";
 }
 
 export async function accessToken() {
