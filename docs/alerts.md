@@ -70,7 +70,9 @@ Stored item (`paala-alerts`, SK `checkin#<night>`):
 ```
 
 `step` is `frost | action | damage | photo | done | send_failed`. Pair `answers.frost` with the
-model output for the same field and night to get labelled nights.
+model output for the same field and night to get labelled nights: `model/tools/checkin_feedback.py`
+does this (reliability, irrigated vs nothing, and a per-field offset the model can use; see
+`docs/model.md` §7b).
 
 The Telegram webhook must receive `callback_query` updates (the default `allowed_updates`
 includes them).

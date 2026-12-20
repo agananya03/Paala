@@ -8,9 +8,9 @@ All tables use `PAY_PER_REQUEST` billing. Resource names are prefixed `paala-`. 
 
 | Table | Keys | Attributes | Notes |
 | --- | --- | --- | --- |
-| `paala-fields` | PK `fieldId` | name, lat, lon, crop, sowingDate, powerStart, powerEnd, lang, email, telegramChatId, createdAt, active | GSI `byChat` on `telegramChatId` |
+| `paala-fields` | PK `fieldId` | name, lat, lon, crop, sowingDate, powerStart, powerEnd, lang, email, telegramChatId, createdAt, active, frostOffsetC?, frostOffsetSdC?, frostOffsetNights? | GSI `byChat` on `telegramChatId` |
 | `paala-runs` | PK `fieldId`, SK `runKey` | runId, mode, night, level, risk, status, output (JSON, ~6 KB), ttl | GSI `byRunId` on `runId`. Live runs expire after 14 days (TTL attribute `ttl`) |
-| `paala-alerts` | PK `fieldId`, SK `alertKey` | alert payload (see `alert_payload.schema.json`) | Dedupe: one alert per field per night per level |
+| `paala-alerts` | PK `fieldId`, SK `alertKey` | alert payload (see `alert_payload.schema.json`); morning check-in items (`kind = checkin`) | Dedupe: one alert per field per night per level; one check-in per field per night |
 
 ## Key formats
 
@@ -18,7 +18,7 @@ All tables use `PAY_PER_REQUEST` billing. Resource names are prefixed `paala-`. 
 - `paala-runs` `runKey`:
   - live: `live#2026-12-17T16:30`
   - replay: `replay#2026-01-25#r_ab12`
-- `paala-alerts` `alertKey`: `night#2026-12-17#HIGH`
+- `paala-alerts` `alertKey`: `night#2026-12-17#HIGH`; morning check-in: `checkin#2026-12-17`
 
 ## Attribute details
 
@@ -37,6 +37,11 @@ All tables use `PAY_PER_REQUEST` billing. Resource names are prefixed `paala-`. 
 | telegramChatId | N or S (set by /start webhook) | |
 | createdAt | S (ISO-8601 +05:30) | |
 | active | BOOL | true |
+| frostOffsetC | N (optional) | `-1.4`: this field's own canopy offset in °C, learned from check-in replies by `model/tools/checkin_feedback.py`; the model adds it. Negative = colder than forecast |
+| frostOffsetSdC | N (optional) | `0.5`: its uncertainty; required with frostOffsetC, else both are ignored |
+| frostOffsetNights | N (optional) | `12`: judged nights it rests on (written only at ≥ 8) |
+
+The three offset attributes are written by an operator (or a later job) from the tool's `checkin_offsets.json`. The API does not return them; `list_fields` passes them to the model with the rest of the record.
 
 ### paala-runs
 
@@ -62,6 +67,8 @@ All tables use `PAY_PER_REQUEST` billing. Resource names are prefixed `paala-`. 
 | fieldId | S (PK) | |
 | alertKey | S (SK) | `night#{night}#{level}` |
 | (payload) | | alertId, level, lang, textTemplate, textFinal, guard, audioS3Key, channels, sentAt |
+
+Check-in items (`alertKey = checkin#<night>`, written by the Telegram check-in, `docs/alerts.md`): kind `checkin`, night, lang, alertLevel (the night's alert level or null), step (`frost` / `action` / `damage` / `photo` / `done` / `send_failed`), answers (`frost`: yes / no / unsure, `action`: irrigated / sprayed / smoke / nothing, `damage`: none / mild / severe), photoFileIds (Telegram file ids, max 3), askedAt, answeredAt.
 
 ## Dedupe rule
 

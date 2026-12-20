@@ -107,3 +107,24 @@ def test_lead_time_adds_its_shift_and_widens_in_quadrature():
         s0, sd0 = cr.family_shift_sd(fam, 3.0, cov, no_lead)
         assert s1 - s0 == pytest.approx(c["lead_time"]["mean_shift_c"][fam])
         assert sd1 ** 2 - sd0 ** 2 == pytest.approx(c["lead_time"]["extra_sd_c"][fam] ** 2)
+
+
+def test_tagged_members_get_their_own_system_correction():
+    c = cr.coefficients()
+    t = np.repeat(_det()["temperature_2m"][None, :], 4, axis=0)
+    family = ["icon", "icon", "gfs", "gfs"]
+    out = cr.for_night(NIGHT, *FATEHPUR, _det(), {"temperature_2m": t, "family": family})
+    cov = cr.night_covariates(_det()["temperature_2m"], _det()["dew_point_2m"], np.zeros(16), np.zeros(16),
+                              np.ones(16))
+    site = c["sites"][0]["offset_c"]
+    want = [cr.family_shift_sd(f, 3.0, cov, c)[0] + site for f in family]
+    assert np.allclose(out.member_shift, want)
+    assert out.member_shift[2] != pytest.approx(out.member_shift[0])     # GEFS and ICON are corrected apart
+
+
+def test_bad_family_list_falls_back_to_the_mix():
+    t = np.repeat(_det()["temperature_2m"][None, :], 3, axis=0)
+    mixed = cr.for_night(NIGHT, *FATEHPUR, _det(), {"temperature_2m": t})
+    for family in (["icon", "gfs"], ["icon", "gfs", "ecmwf"]):          # wrong length, unknown system
+        out = cr.for_night(NIGHT, *FATEHPUR, _det(), {"temperature_2m": t, "family": family})
+        assert np.allclose(out.member_shift, mixed.member_shift)

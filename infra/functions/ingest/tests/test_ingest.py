@@ -203,3 +203,68 @@ def test_default_night_rule():
     ist = handler.IST
     assert str(handler.default_night(datetime(2026, 12, 19, 11, 59, tzinfo=ist))) == "2026-12-18"
     assert str(handler.default_night(datetime(2026, 12, 19, 12, 0, tzinfo=ist))) == "2026-12-19"
+
+
+# ---------------------------------------------------------------------------------------------------
+# forecast family per member, daily history for growing degree days (contract v1.1, both optional)
+def test_live_members_are_tagged_by_forecast_system(fake, clock):
+    clock("2026-12-18T16:30:05+05:30")
+    ens = handler.lambda_handler({"field": FIELD, "mode": "live", "night": "2026-12-18"})["ensemble"]
+    assert len(ens["family"]) == ens["members"] == len(ens["temperature_2m"])
+    assert (ens["family"].count("icon"), ens["family"].count("gfs")) == (40, 31)
+
+
+def test_member_family_from_api_suffix():
+    assert om.member_family("_icon_seamless_eps") == "icon"
+    assert om.member_family("_member07_ncep_gefs_seamless") == "gfs"
+    assert om.member_family("_member03_ecmwf_ifs025_ensemble") is None
+
+
+def test_an_unknown_member_model_leaves_family_out():
+    raw = ens_raw(2)
+    for v in om.ENS_VARS:
+        raw["hourly"][v + "_member01_ecmwf_ifs025_ensemble"] = [1.0] * 36
+    out = om.parse_members(raw, TIMES)
+    assert out["members"] == 3 and "family" not in out
+
+
+def test_replay_carries_daily_history_from_sowing(fake, clock, ingest_validator):
+    clock("2026-12-18T16:30:05+05:30")
+    out = handler.lambda_handler({"field": FIELD, "mode": "replay", "night": "2026-01-24"})
+    ingest_validator.validate(out)
+    d = out["daily"]
+    assert (d["time"][0], d["time"][-1], len(d["time"])) == ("2025-11-05", "2026-01-24", 81)
+    assert None not in d["temperature_2m_max"] + d["temperature_2m_min"]
+    (p,) = [p for p in fake.params_for(om.HISTFC_URL) if "daily" in p]
+    assert (p["start_date"], p["end_date"]) == ("2025-11-05", "2026-01-24")
+
+
+def test_daily_is_null_when_sowing_is_too_old_or_after_the_night(fake, clock):
+    clock("2026-12-18T16:30:05+05:30")
+    old = handler.lambda_handler({"field": FIELD, "mode": "live", "night": "2026-12-18"})   # sown 2025-11-05
+    assert old["daily"] is None
+    future = handler.fetch_daily({**FIELD, "sowingDate": "2026-12-25"}, datetime(2026, 12, 18).date())
+    assert future is None and handler.fetch_daily({**FIELD, "sowingDate": ""}, datetime(2026, 12, 18).date()) is None
+
+
+def test_daily_failure_does_not_fail_the_run(monkeypatch, clock, ingest_validator):
+    fake = FakeOpenMeteo()
+
+    def flaky(url, params):
+        if "daily" in params:
+            raise om.OpenMeteoError("boom")
+        return fake(url, params)
+    monkeypatch.setattr(om, "get_json", flaky)
+    clock("2026-12-18T16:30:05+05:30")
+    out = handler.lambda_handler({"field": FIELD, "mode": "replay", "night": "2026-01-24"})
+    ingest_validator.validate(out)
+    assert out["daily"] is None and out["observed"]["source"] == "ERA5"
+
+
+def test_pick_daily_fills_missing_days_with_none():
+    raw = {"daily": {"time": ["2026-01-01", "2026-01-03"], "temperature_2m_max": [20.0, 21.0],
+                     "temperature_2m_min": [5.0, 6.0]}}
+    d = om.pick_daily(raw, datetime(2026, 1, 1).date(), datetime(2026, 1, 3).date())
+    assert d["time"] == ["2026-01-01", "2026-01-02", "2026-01-03"]
+    assert d["temperature_2m_max"] == [20.0, None, 21.0]
+    assert om.pick_daily({"daily": {}}, datetime(2026, 1, 1).date(), datetime(2026, 1, 2).date()) is None

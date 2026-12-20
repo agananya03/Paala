@@ -147,7 +147,8 @@ def should_ask(field: dict, alert_level: str | None, night: str) -> bool:
     Helpers: ``in_frost_season(night)``, ``days_after_sowing(field, night)``.
     """
     # TODO(human): choose who is asked. This stand-in asks only fields that got an alert,
-    # which measures false alarms but can never catch a frost Paala missed.
+    # which measures false alarms but can never catch a frost Paala missed. The feedback tool
+    # (model/tools/checkin_feedback.py) also needs quiet nights to learn a field's offset.
     return alert_level is not None
 
 

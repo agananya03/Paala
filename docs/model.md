@@ -17,7 +17,7 @@ The ingest Lambda (Open-Meteo, CC BY 4.0) delivers hourly values for 17:00 of th
 | live | deterministic forecast + **71-member ensemble** (ICON-EPS 40 + GEFS 31, control runs included) | spread of the members |
 | replay | **historical forecast** (first hours of each model run, "as issued") + ERA5 overnight minimum for reference | σ from the fitted correction (§7b) |
 
-The ensemble has no soil temperature, so every member uses the deterministic soil value.
+The ensemble has no soil temperature, so every member uses the deterministic soil value. Each member is tagged with its system (`ensemble.family`: icon / gfs) so it gets that system's own correction (§7b). Both modes also carry `daily`: Tmax/Tmin from the sowing date to the night, for the GDD crop stage (§4).
 
 ## 2. Canopy temperature (one hour)
 
@@ -57,7 +57,7 @@ Risk = pFrostNight × stage weight. Flowering and early pods are the most frost-
 | pod | 900–1300 | 75–110 | 0.9 |
 | maturity | > 1300 | > 110 | 0.3 |
 
-The GDD bounds are approximate. A late-sown trial of 22 Indian mustard genotypes (base 5 °C, pooled over 2 seasons) found 445–595 GDD to anthesis, 544–727 to 50 % flowering and 1352–1703 to physiological maturity ([Singh, Lallu & Singh 2014, Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC4164837/)). The pod/maturity split at 1300 is our rounding below that maturity range. **In this build the stage comes from days after sowing**, because the ingest contract carries no daily temperature history to sum GDD from. Wheat has weight 0.3. Potato and chickpea have no table yet (weight 1.0, no discount).
+The GDD bounds are approximate. A late-sown trial of 22 Indian mustard genotypes (base 5 °C, pooled over 2 seasons) found 445–595 GDD to anthesis, 544–727 to 50 % flowering and 1352–1703 to physiological maturity ([Singh, Lallu & Singh 2014, Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC4164837/)). The pod/maturity split at 1300 is our rounding below that maturity range. **The stage comes from GDD** when the ingest carries daily Tmax/Tmin from sowing to the night (`daily`, contract v1.1, from Open-Meteo's forecast archive); up to 3 missing days are filled with the mean of the others, more gaps or no history falls back to days after sowing. On the 24 → 25 Jan 2026 demo night the field (sown 5 Nov 2025) had 927 GDD, just into pod stage, the same stage days after sowing gave. Wheat has weight 0.3. Potato and chickpea have no table yet (weight 1.0, no discount).
 
 Levels: **HIGH ≥ 0.5 · MEDIUM ≥ 0.2 · LOW ≥ 0.1 · else NONE**. MEDIUM and HIGH advise irrigation; where MEDIUM starts comes from the cost–loss analysis in §5b (it was 0.3 until v2.1).
 Frost onset is the first hour with p ≥ 0.3. Frost hours are the hours with T_canopy ≤ 0 °C.
@@ -168,6 +168,9 @@ On the same 2024-25 rows as the external Paala_Frost_v5 random forest: MAE 1.16 
 ### Where the calibration applies
 Within **25 km of Fatehpur (27.99 N, 74.95 E)** the Fatehpur offset is added and its uncertainty (±0.4 °C) kept in σ. Elsewhere the regional mean of the 23 stations is used and σ widened by τ (≈ 1.0 °C), because the local offset is unknown. Outside Nov–Feb (not fitted) no shift is applied and σ is wide. The values used are printed in every output (`params.bias`, `params.sigma` for the deterministic forecast; version 2.1.0).
 
+### Learning each field from farmers' replies (`model/tools/checkin_feedback.py`)
+The 25 km site radius and τ treat every field near Fatehpur as the station. A field in a hollow can be colder. The morning check-in (`docs/alerts.md`) asks "did you see frost?" every morning; the tool joins each reply to that night's live run and fits the field's own offset d: frost seen with probability Φ((0 − (canopy minimum + d)) / s), prior d ~ N(0, τ²), exact posterior on a grid. Nights the farmer irrigated, sprayed or smoked are left out (the action changes the canopy), and so are "unsure" answers. With ≥ 8 judged nights the offset can be written to the field record (`frostOffsetC`, `frostOffsetSdC`, `frostOffsetNights`, `contracts/dynamodb.md`). The model then adds it to the shift and uses its sd in place of the place uncertainty. Offsets beyond ±6 °C are ignored as data problems. The same report gives reliability of the night frost probability on judged nights and the frost-seen rate after irrigating versus doing nothing. On synthetic fields (true offsets −2 and +1.5 °C, 34 judged nights each) it recovers −1.6 and +1.8 °C. Caveat: dry ("black") frost kills flowers without the white layer farmers look for, so a "no" can be wrong.
+
 ## 8. Parameters v2.1.0
 
 | Parameter | Value | Status |
@@ -185,12 +188,12 @@ v1.0.0 (bias −3.6, σ 1.8, Fatehpur only) stays in `config.DEFAULT` and is use
 - **Fatehpur's own record is small.** 15 mornings, and newspapers report Fatehpur mostly when it's the coldest place, so its offset (−2.9 °C) may be a little too cold for an ordinary night.
 - **Lead time rests on 1–3 winters.** The day-ahead adjustment uses 2,412 IFS, 2,680 ICON and 5,934 GFS station-nights; IFS is the open-data ecmwf_ifs025 run standing in for Paala's IFS (no day-ahead archive of the latter), and its low cloud (and, before winter 2024-25, its dew point) comes from the day-0 run.
 - **Fatehpur still reads warm at lead time** (IFS mean error +1.0 °C on its 16 mornings). Those mornings were reported because they were cold, which makes any honest model look too warm; the fair test (nights predicted cold, §7b) shows no such bias.
-- **Ensemble families are mixed, not identified.** The ingest output does not say which member is ICON-EPS or GEFS, so each member gets the 40 : 31 weighted mix of the two corrections. Ensemble members are assumed to share the bias of the deterministic ICON / GFS (no open ensemble archive to check).
+- **Ensemble members are assumed to share the bias of the deterministic ICON / GFS** (no open ensemble archive to check). Each member gets its own system's correction when the ingest tags it (`ensemble.family`); an untagged ensemble gets the 40 : 31 weighted mix.
 - **The observation is uncertain too.** Fatehpur has more than one thermometer. On 25 Jan, IMD's bulletin said −2.7 °C and the Met Centre report via PTI said 0.7 °C. The research station (ARS Fatehpur) reported −3.4 °C on 11 Jan, a reading IMD did not list.
 - **Canopy, not leaf.** Every observation is 2 m air. ΔT can't be calibrated without a sensor in the crop.
 - **The soil term isn't bias-corrected**, so a −2.6 °C shift moves the canopy by about −1.9 °C.
 - **A grid square, not a field.** Open-Meteo is about 9–11 km. Frost pockets inside one field aren't resolved.
-- **Crop stage** comes from days after sowing, not GDD (see §4).
+- **Crop stage** uses GDD bounds from one late-sown trial (§4); a field's real stage can differ by a week or more. GDD needs the daily history; without it the stage falls back to days after sowing.
 - **ERA5** (shown as the replay "observed") is a coarse reanalysis. On 24–25 Jan it gave +4.9 °C where IMD measured −2.7 °C, so it's never used to calibrate.
 - **Irrigation timing** is a rule of thumb, not a field-tested lead time.
 

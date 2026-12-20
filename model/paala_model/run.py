@@ -22,6 +22,7 @@ from .risk import Summary, assess
 from .stage import crop_stage
 
 FMT = "%Y-%m-%dT%H:%M"
+MAX_MISSING_DAYS = 3        # daily history gaps filled before GDD gives up and DAS is used
 REQUIRED = ("temperature_2m", "dew_point_2m", "cloud_cover", "cloud_cover_low", "wind_speed_10m",
             "soil_temperature_0cm", "is_day")
 
@@ -72,6 +73,25 @@ def is_stale(fetched_at: datetime, issued_at: datetime, night_inputs: dict) -> b
     return any(int(np.isnan(arr).sum()) > MAX_NULLS_OVERNIGHT for arr in night_inputs.values())
 
 
+def daily_since_sowing(daily: Optional[dict], sowing: date, night: date) -> tuple:
+    """Daily Tmax/Tmin lists for sowing .. night, or (None, None) to fall back to days after sowing.
+
+    GDD is a sum, so a missing day would undercount it: up to MAX_MISSING_DAYS gaps are filled with the mean
+    of the days present; more gaps, or a history that does not start at sowing, means no GDD at all."""
+    if not daily or sowing > night:
+        return None, None
+    have = {t: (hi, lo) for t, hi, lo in zip(daily["time"], daily["temperature_2m_max"],
+                                             daily["temperature_2m_min"]) if hi is not None and lo is not None}
+    days = [(sowing + timedelta(days=k)).isoformat() for k in range((night - sowing).days + 1)]
+    missing = [d for d in days if d not in have]
+    if len(missing) > MAX_MISSING_DAYS or len(missing) == len(days):
+        return None, None
+    present = [have[d] for d in days if d in have]
+    fill = (sum(h for h, _ in present) / len(present), sum(l for _, l in present) / len(present))
+    pairs = [have.get(d, fill) for d in days]
+    return [h for h, _ in pairs], [l for _, l in pairs]
+
+
 def format_facts(summary: Summary, action: dict) -> dict:
     """The only numbers alerts may use. Temps 1 decimal (never '-0.0'), times HH:MM, percent int.
     Keys whose value is null are left out."""
@@ -108,12 +128,15 @@ def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[dat
         # deterministic forecast (the ensemble API has none of them)
         m = {k: np.array([_window(row, index, times) for row in ens[k]])
              for k in ("temperature_2m", "dew_point_2m", "cloud_cover", "wind_speed_10m")}
+        if ens.get("family"):
+            m["family"] = list(ens["family"])
 
     # no explicit params -> the fitted v2 correction for this night, place and forecast family
     # (correction.py); explicit params are used as given, one bias and sigma for every member
     corr = None
     if p is None:
-        corr = correction.for_night(night, float(ingest["lat"]), float(ingest["lon"]), w, m)
+        corr = correction.for_night(night, float(ingest["lat"]), float(ingest["lon"]), w, m,
+                                    field_offset=correction.usable_field_offset(field))
         p = replace(DEFAULT, bias=round(corr.shift, 2), sigma=round(corr.sigma, 2), version=corr.version)
 
     dT = delta_t(w["temperature_2m"], w["dew_point_2m"], w["cloud_cover"], w["cloud_cover_low"],
@@ -130,7 +153,9 @@ def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[dat
         p_hour = frost_prob(tcan, p.sigma)
 
     stale = is_stale(fetched, issued, w)
-    stage = crop_stage(field["crop"], date.fromisoformat(field["sowingDate"]), today=night)
+    sowing = date.fromisoformat(field["sowingDate"])
+    tmax, tmin = daily_since_sowing(ingest.get("daily"), sowing, night)
+    stage = crop_stage(field["crop"], sowing, tmax, tmin, today=night)
     summary = assess({"time": times, "tCanopy": tcan, "pFrost": p_hour}, stage, p)
     if stale:
         summary = Summary(**{**summary.to_dict(), "level": "NONE"})

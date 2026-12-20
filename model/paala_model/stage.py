@@ -5,7 +5,8 @@ Mustard thresholds are approximate (cite in docs/model.md; Indian mustard reache
 445-595 GDD and 50 % flowering at 544-727 GDD in published trials). If daily temperatures are not
 available, the stage falls back to days after sowing (DAS); gdd is then null.
 
-Note: the ingest contract has no daily Tmax/Tmin yet, so run() currently always uses the DAS fallback.
+Daily Tmax/Tmin come from the ingest's optional "daily" block (contract v1.1, sowing -> night); run() falls
+back to DAS when it is null or has more than 3 missing days.
 """
 from dataclasses import dataclass, asdict
 from datetime import date

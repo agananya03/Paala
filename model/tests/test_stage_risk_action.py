@@ -116,3 +116,35 @@ def test_reason_codes():
     assert reason_codes(0, 10, 1.2, 3.0, -2.0, "flowering") == ["CLEAR_SKY", "LOW_WIND", "DRY_AIR", "FLOWERING"]
     assert reason_codes(60, 100, 4.0, 3.0, 2.0, "pod") == []
     assert reason_codes(None, None, None, None, None, "flowering") == ["FLOWERING"]
+
+
+# ---------------- daily history -> GDD stage (contract v1.1) ----------------
+def test_daily_history_gives_a_gdd_stage():
+    from paala_model.run import daily_since_sowing
+    sow, night = date(2026, 1, 1), date(2026, 1, 10)
+    days = [date(2026, 1, d).isoformat() for d in range(1, 11)]
+    daily = {"time": days, "temperature_2m_max": [25.0] * 10, "temperature_2m_min": [5.0] * 10}
+    tmax, tmin = daily_since_sowing(daily, sow, night)
+    assert crop_stage("mustard", sow, tmax, tmin, today=night).gdd == pytest.approx(10 * 10.0)
+
+
+def test_up_to_three_missing_days_are_filled_more_means_das():
+    from paala_model.run import daily_since_sowing
+    sow, night = date(2026, 1, 1), date(2026, 1, 10)
+    days = [date(2026, 1, d).isoformat() for d in range(1, 11)]
+    hi = [25.0] * 10
+    hi[3] = hi[4] = hi[5] = None
+    tmax, tmin = daily_since_sowing({"time": days, "temperature_2m_max": hi, "temperature_2m_min": [5.0] * 10},
+                                    sow, night)
+    assert len(tmax) == 10 and tmax[4] == pytest.approx(25.0)       # filled with the mean of the others
+    hi[6] = None
+    assert daily_since_sowing({"time": days, "temperature_2m_max": hi, "temperature_2m_min": [5.0] * 10},
+                              sow, night) == (None, None)
+
+
+def test_history_that_misses_the_sowing_days_is_not_used():
+    from paala_model.run import daily_since_sowing
+    days = [date(2026, 1, d).isoformat() for d in range(6, 11)]       # starts 5 days after sowing
+    daily = {"time": days, "temperature_2m_max": [25.0] * 5, "temperature_2m_min": [5.0] * 5}
+    assert daily_since_sowing(daily, date(2026, 1, 1), date(2026, 1, 10)) == (None, None)
+    assert daily_since_sowing(None, date(2026, 1, 1), date(2026, 1, 10)) == (None, None)

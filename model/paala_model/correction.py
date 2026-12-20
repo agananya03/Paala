@@ -15,13 +15,18 @@ Site offset: near a site with its own record (Fatehpur) its offset is added and 
 anywhere else the offset is unknown, so the regional mean is used and the spread widened by tau, the
 station-to-station sd. Outside Nov-Feb (not fitted) no shift is applied and the spread is wide.
 
+Field offset: once a field has enough morning check-in replies, model/tools/checkin_feedback.py estimates
+its own offset d ~ N(m, s^2) relative to this correction; written to the field record (frostOffsetC,
+frostOffsetSdC) it is added to the shift and its sd replaces the place uncertainty it was learned against.
+
 Lead time: the fit uses the first hours of each forecast run; Paala decides ~14 h before the coldest hour.
 lead_f and extra_f (lead_time in the JSON) are the mean shift and extra spread measured on day-ahead
 forecasts (model/tools/bias_fit_report.md, section 3b).
 
-Ensemble members: the ingest contract does not say which member is ICON-EPS and which is GEFS, so each
-member gets the member-count-weighted mix of the two family shifts (40 ICON-EPS : 31 GEFS). The member
-kernel is sized so that member spread + kernel matches the fitted spread.
+Ensemble members: when the ingest says which system each member comes from (ensemble.family, contract
+v1.1), each member gets its own system's shift and spread. Without it, each member gets the member-count-
+weighted mix of the two (40 ICON-EPS : 31 GEFS). The member kernel is sized so that member spread + kernel
+matches the fitted spread.
 """
 import json
 import math
@@ -38,6 +43,8 @@ from .config import SIGMA_MEMBER, distance_km
 PATH = Path(__file__).with_name("correction_v2.json")
 CANOPY_SD = 0.5             # C, canopy-formula uncertainty added to every spread (as in v1)
 CLEAR_CALM_WIND = 3.0       # m/s, same e-folding wind as in the fitted clear-calm index
+MAX_FIELD_OFFSET = 6.0      # C; a learned field offset beyond this is a data problem, not a cold pocket
+MAX_FIELD_SD = 5.0
 
 
 @lru_cache(maxsize=4)
@@ -85,15 +92,32 @@ class Correction:
     version: str
 
 
+def usable_field_offset(field: Optional[dict]) -> Optional[tuple]:
+    """(m, s) from a field record's frostOffsetC / frostOffsetSdC, or None if absent or implausible."""
+    if not field:
+        return None
+    try:
+        m, s = float(field["frostOffsetC"]), float(field["frostOffsetSdC"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (math.isfinite(m) and math.isfinite(s) and abs(m) <= MAX_FIELD_OFFSET and 0 < s <= MAX_FIELD_SD):
+        return None
+    return m, s
+
+
 def for_night(night: date, lat: float, lon: float, det: dict, members: Optional[dict] = None,
-              c: Optional[dict] = None) -> Correction:
+              c: Optional[dict] = None, field_offset: Optional[tuple] = None) -> Correction:
     """det / members: 16 h night windows. det has temperature_2m, dew_point_2m, cloud_cover, cloud_cover_low,
-    wind_speed_10m (1-D); members has temperature_2m as (members, hours)."""
+    wind_speed_10m (1-D); members has temperature_2m as (members, hours) and optionally "family", a list
+    with "icon" / "gfs" per member row."""
     c = c or coefficients()
     tau2 = c["station_sd_tau_c"] ** 2
     site = site_for(lat, lon, c)
     site_offset = site["offset_c"] if site else 0.0
     site_var = site["offset_sd_c"] ** 2 if site else tau2
+    if field_offset is not None:           # learned from this field's check-ins, on top of the place offset
+        site_offset += field_offset[0]
+        site_var = field_offset[1] ** 2
     in_season = night.month in c["season_months"]
     cov = night_covariates(det["temperature_2m"], det["dew_point_2m"], det["cloud_cover"],
                            det["cloud_cover_low"], det["wind_speed_10m"])
@@ -113,11 +137,17 @@ def for_night(night: date, lat: float, lon: float, det: dict, members: Optional[
     if members is not None:
         t = np.asarray(members["temperature_2m"], dtype=float)
         fc_m = np.nanmin(t, axis=1)
-        mix = c["ensemble_mix"]
-        total = sum(mix.values())
-        parts = {f: family_shift_sd(f, fc_m, cov, c) for f in mix}
-        member_shift = sum(mix[f] / total * parts[f][0] for f in mix) + site_offset
-        target2 = sum(mix[f] / total * parts[f][1] ** 2 for f in mix) + site_var
+        family = members.get("family")
+        if family is not None and len(family) == len(fc_m) and set(family) <= set(c["family_offset_c"]):
+            parts = [family_shift_sd(f, fc, cov, c) for f, fc in zip(family, fc_m)]
+            member_shift = np.array([s for s, _ in parts]) + site_offset
+            target2 = float(np.mean([sd ** 2 for _, sd in parts])) + site_var
+        else:                              # family unknown: member-count-weighted mix of the two
+            mix = c["ensemble_mix"]
+            total = sum(mix.values())
+            mparts = {f: family_shift_sd(f, fc_m, cov, c) for f in mix}
+            member_shift = sum(mix[f] / total * mparts[f][0] for f in mix) + site_offset
+            target2 = sum(mix[f] / total * mparts[f][1] ** 2 for f in mix) + site_var
         spread2 = float(np.var(fc_m + member_shift)) if len(fc_m) > 1 else 0.0
         kernel = math.sqrt(max(target2 - spread2, SIGMA_MEMBER ** 2))
         member_sigma = math.sqrt(kernel ** 2 + CANOPY_SD ** 2)

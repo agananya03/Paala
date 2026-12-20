@@ -54,6 +54,7 @@ def test_replay_24_25_jan_warns_and_advises_irrigation(model_validator):
     assert s["level"] in ("MEDIUM", "HIGH") and out["action"]["type"] == "IRRIGATE_LIGHT"
     assert out["action"]["latestStart"].endswith("22:00")
     assert s["pFrostNight"] >= 0.4 and s["minCanopy"] <= 0.5
+    assert out["stage"]["gdd"] is not None and out["stage"]["das"] == 80    # stage from the fixture's daily history
 
 
 @pytest.mark.parametrize("fixture,night,obs", REPLAYS)
