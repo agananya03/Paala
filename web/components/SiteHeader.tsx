@@ -44,7 +44,7 @@ export default function SiteHeader() {
   const main = [
     ["/", "home", t("backHome")],
     configured ? ["/fields", "fields", t("navMyFields")] as const :
-      ["/guide", "guide", hi ? "बचाव" : "Frost guide"] as const,
+      ["/setup", "fields", t("navSetup")] as const,
     ["/area", "map", hi ? "नक्शा" : "Map"],
     ["/profile", "profile", hi ? "सेटिंग" : "Settings"],
   ] as const;
@@ -77,7 +77,7 @@ export default function SiteHeader() {
             <ul className="space-y-1">
               {!configured && process.env.NODE_ENV === "development" && <li><Link className="block font-semibold" href="/demo">
                 {hi ? "फतेहपुर का उदाहरण खेत" : "Example field in Fatehpur"}</Link></li>}
-              {PRIMARY_NAV.filter(item => configured || item.href === "/track-record").map((item) => (
+              {PRIMARY_NAV.filter(item => item.href !== "/fields" || configured).map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined} className={`block ${linkClass(item.href)}`}>
                     {t(item.label)}

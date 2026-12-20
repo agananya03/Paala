@@ -30,6 +30,7 @@ export default function Profile() {
         <Link className="farm-primary" href="/fields">{t("navMyFields")} →</Link>
       </section>}
       {configured && <MyFields />}
+      <Link href="/setup" className="farm-primary mt-4">{t("navSetup")} →</Link>
       <Link href="/guide" className="learn-row block">{t("navGuide")} →</Link>
       <Link href="/help" className="inline-block py-3 underline">{t("navHelp")} →</Link>
     </div>

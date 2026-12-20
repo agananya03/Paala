@@ -22,7 +22,13 @@ export default function AccountGate({ children }: { children: React.ReactNode })
   }, []);
   if (path === "/auth/callback") return children;
   // Replay is public: demo nights on a fixed demo field, no farmer data.
+  // When the account service is not configured (local/demo deployments), setup
+  // and field pages must remain usable so a farmer can still register a field.
   const privatePage = /^\/(setup|fields?)(\/|$)/.test(path);
+  const setupPage = /^\/setup(\/|$)/.test(path);
+  const fieldPage = /^\/field\//.test(path);
+  const publicWhenUnconfigured = !configured && (setupPage || fieldPage);
+  const requiresLogin = privatePage && !publicWhenUnconfigured;
   const login = hi ? "साइन इन करें" : "Sign in";
   return <>
     <div className="account-actions mb-4 flex items-center justify-end gap-4 text-sm text-white empty:hidden">
@@ -35,7 +41,7 @@ export default function AccountGate({ children }: { children: React.ReactNode })
         }}>{signedIn ? (hi ? "साइन आउट" : "Sign out") : login}</button>}
     </div>
     {error && <p role="alert">{hi ? "कृपया दोबारा प्रयास करें।" : "Please try again."}</p>}
-    {privatePage && !signedIn ? <section className="access-page mx-auto max-w-xl space-y-4">
+    {requiresLogin && !signedIn ? <section className="access-page mx-auto max-w-xl space-y-4">
       <div className="page-photo plate-farmer" aria-hidden="true" />
       <h1 className="text-2xl font-bold">{hi ? "आपके खेत" : "Your fields"}</h1>
       <p>

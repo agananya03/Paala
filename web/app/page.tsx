@@ -13,7 +13,6 @@ export default function LandingPage() {
   const { t, lang } = useLanguage();
   const hi = lang === "hi";
   const preview = process.env.NODE_ENV === "development" && !configured;
-  const guideOnly = !configured && !preview;
   const intro = useIntroGate();
   const weather = useLocalWeather();
   const shortcuts = [
@@ -47,13 +46,18 @@ export default function LandingPage() {
           <div className="field-story">
             <span className="folio">{hi ? "फसल की देखभाल" : "Crop care"}</span>
             <h2>{hi ? "मेरी फसल पर पाला पड़ेगा?" : "Could frost affect my crop?"}</h2>
-            <p>{guideOnly ? (hi ? "सरसों की फसल को पाले से बचाने के तरीके पढ़ें।" : "Learn when mustard is most at risk and how to prepare.") : preview ? (hi ? "फतेहपुर के सरसों के खेत का उदाहरण देखें। यह आपके खेत की सलाह नहीं है।" :
-              "See an example for mustard in Fatehpur. Your field may be different.") :
-              (hi ? "अपना खेत और फसल जोड़ें। फिर आज रात की सलाह पढ़ें या सुनें।" :
-                "Add your field and crop to read or hear tonight’s advice.")}</p>
-          <Link className="farm-primary" href={guideOnly ? "/guide" : preview ? "/demo" : "/setup"}>
-            {guideOnly ? t("navGuide") : preview ? (hi ? "उदाहरण देखें" : "See example") : t("setUpField")} <Icon name="arrow" />
-          </Link>
+            <p>{hi ? "अपना खेत और फसल जोड़ें। फिर आज रात की सलाह पढ़ें या सुनें।" :
+              "Add your field and crop to read or hear tonight’s advice."}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link className="farm-primary" href="/setup">
+              {t("setUpField")} <Icon name="arrow" />
+            </Link>
+            {preview && (
+              <Link className="text-sm font-semibold underline text-emerald-900" href="/demo">
+                {hi ? "फतेहपुर का उदाहरण देखें" : "See a Fatehpur example"}
+              </Link>
+            )}
+          </div>
           </div>
         </section>
         <section className="friendly-steps" aria-labelledby="how-paala">

@@ -18,7 +18,9 @@ import type {
   UpdateFieldRequest,
 } from "./types";
 
-import { accessToken, apiBase as API_URL } from "./session";
+import * as session from "./session";
+
+const API_URL = session.apiBase;
 
 /** Retire advice on open pages at the same boundaries as the tonight endpoint. */
 export function scheduleExpiry(output: ModelOutput, expire: () => void) {
@@ -30,7 +32,9 @@ export function scheduleExpiry(output: ModelOutput, expire: () => void) {
 
 function useMocks(): boolean {
   const value = process.env.NEXT_PUBLIC_USE_MOCKS;
-  return process.env.NODE_ENV === "test" && (value === "1" || value === "true");
+  if (value === "1" || value === "true") return process.env.NODE_ENV !== "production";
+  // Local development without a deployed API still lets a farmer try setup end-to-end.
+  return process.env.NODE_ENV === "development" && !API_URL;
 }
 
 export class ApiError extends Error {
@@ -61,7 +65,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 async function authenticated(path: string, init?: RequestInit): Promise<Response> {
-  const token = await accessToken();
+  const token = await session.accessToken();
   if (!token) throw new ApiError(401, "unauthorized", "Sign in to Paala");
   let response: Response;
   try {
@@ -95,6 +99,21 @@ async function publicRequest<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return parseResponse<T>(await authenticated(path, init));
+}
+
+/** Field pages stay usable when the optional account service is not configured. */
+function accountServiceOff(): boolean {
+  try {
+    return session.configured === false;
+  } catch {
+    // Older test mocks may not export `configured`; keep authenticated behavior there.
+    return false;
+  }
+}
+
+async function fieldRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  if (accountServiceOff()) return publicRequest<T>(path, init);
+  return request<T>(path, init);
 }
 
 export async function accountFields() {
@@ -176,7 +195,7 @@ export async function createField(body: CreateFieldRequest): Promise<FieldCreate
       telegramLink: `https://t.me/PaalaAlertBot?start=${encodeURIComponent(fieldId)}`,
     };
   }
-  return request<FieldCreatedResponse>("/fields", { method: "POST", body: JSON.stringify(body) });
+  return fieldRequest<FieldCreatedResponse>("/fields", { method: "POST", body: JSON.stringify(body) });
 }
 
 export async function getField(fieldId: string): Promise<FieldRecord> {
@@ -187,7 +206,7 @@ export async function getField(fieldId: string): Promise<FieldRecord> {
     }
     return { ...mockField, fieldId };
   }
-  return request<FieldRecord>(`/fields/${encodeURIComponent(fieldId)}`);
+  return fieldRequest<FieldRecord>(`/fields/${encodeURIComponent(fieldId)}`);
 }
 
 export async function updateField(fieldId: string, body: UpdateFieldRequest): Promise<FieldRecord> {
@@ -208,7 +227,7 @@ export async function updateField(fieldId: string, body: UpdateFieldRequest): Pr
     Object.assign(mockField, next, { fieldId: mockField.fieldId });
     return next;
   }
-  return request<FieldRecord>(`/fields/${encodeURIComponent(fieldId)}`, { method: "PATCH", body: JSON.stringify(body) });
+  return fieldRequest<FieldRecord>(`/fields/${encodeURIComponent(fieldId)}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
 /** "Call me now": Paala rings the saved phone number once (max 3 a day). */
@@ -217,11 +236,11 @@ export async function testCall(fieldId: string): Promise<{ status: "calling" }> 
     await delay(400);
     return { status: "calling" };
   }
-  return request<{ status: "calling" }>(`/fields/${encodeURIComponent(fieldId)}/test-call`, { method: "POST" });
+  return fieldRequest<{ status: "calling" }>(`/fields/${encodeURIComponent(fieldId)}/test-call`, { method: "POST" });
 }
 
 export async function reportFrost(fieldId: string, night: string, frost: string, action: string) {
-  const result = await request<{ saved: boolean; night: string }>(`/fields/${encodeURIComponent(fieldId)}/history`, {
+  const result = await fieldRequest<{ saved: boolean; night: string }>(`/fields/${encodeURIComponent(fieldId)}/history`, {
     method: "POST", body: JSON.stringify({ night, frost, action }),
   });
   if (result?.saved !== true || result.night !== night) throw new Error("Invalid check-in response");
@@ -232,7 +251,7 @@ export async function getHistory(fieldId: string): Promise<HistoryResponse> {
     await delay(120);
     return { fieldId, nights: fieldId === "f_pending" ? [] : mockHistory };
   }
-  return request<HistoryResponse>(`/fields/${encodeURIComponent(fieldId)}/history`);
+  return fieldRequest<HistoryResponse>(`/fields/${encodeURIComponent(fieldId)}/history`);
 }
 
 export async function getTonight(fieldId: string): Promise<ModelOutput | null> {
@@ -241,6 +260,13 @@ export async function getTonight(fieldId: string): Promise<ModelOutput | null> {
     if (fieldId === "f_pending") return null;
     if (fieldId === "f_prepare") return { ...prepareMock, fieldId };
     return { ...liveMock, fieldId };
+  }
+  if (accountServiceOff()) {
+    return publicRequest<ModelOutput | null>(`/fields/${encodeURIComponent(fieldId)}/tonight`)
+      .catch((error) => {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      });
   }
   const response = await authenticated(`/fields/${encodeURIComponent(fieldId)}/tonight`);
   if (response.status === 404) {
@@ -263,7 +289,7 @@ export async function createReplay(body: ReplayRequest): Promise<ReplayAcceptedR
     mockRuns.set(runId, { runId, fieldId, night: body.night, polls: 0, output });
     return { runId, status: "RUNNING" };
   }
-  return request<ReplayAcceptedResponse>("/replay", { method: "POST", body: JSON.stringify(body) });
+  return fieldRequest<ReplayAcceptedResponse>("/replay", { method: "POST", body: JSON.stringify(body) });
 }
 
 /** Replay one of the replay page's demo nights without an account (POST /public/replay). */
@@ -317,7 +343,7 @@ export async function getHealth(): Promise<{ ok: boolean; lastLiveRun: unknown }
     return { ok: true, lastLiveRun: { night: liveMock.night, issuedAt: liveMock.issuedAt } };
   }
   if (!API_URL) throw new ApiError(0, "unconfigured", "Paala API is not configured");
-  return parseResponse(await fetch(`${API_URL}/health`, { cache: "no-store" }));
+  return parseResponse(await fetch(`${API_URL}/health`, { cache: "no-store", redirect: "error" }));
 }
 
 /** Mock-mode answer from the bundled outputs, so the chat can be tried without an API. */
@@ -343,7 +369,7 @@ export async function askPaala(question: string, lang: "hi" | "en", history: Cha
     return fieldId ? mockChat(question, lang, { ...liveMock, fieldId }, false) : mockChat(question, lang, replayMock, true);
   }
   const reply = fieldId
-    ? await request<ChatReply>(`/fields/${encodeURIComponent(fieldId)}/chat`, { method: "POST", body })
+    ? await fieldRequest<ChatReply>(`/fields/${encodeURIComponent(fieldId)}/chat`, { method: "POST", body })
     : await publicRequest<ChatReply>("/public/chat", { method: "POST", body });
   if (typeof reply?.answer !== "string" || !reply.answer.trim() ||
       reply.grounding?.demo !== !fieldId || typeof reply.grounding.tonight !== "boolean" ||
