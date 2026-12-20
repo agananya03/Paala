@@ -1,4 +1,4 @@
-﻿AWSTemplateFormatVersion: '2010-09-09'
+AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Paala - frost alert pipeline (data/model, orchestration, HTTP API, alerts)
 
@@ -13,8 +13,16 @@ Parameters:
     Description: Bot username for the t.me deep link the API returns (without @)
   BedrockModelId:
     Type: String
-    Default: apac.amazon.nova-lite-v1:0
+    Default: us.amazon.nova-lite-v1:0
     Description: Converse model / inference profile for the alert rewrite (needs model access in the console)
+  BedrockRegion:
+    Type: String
+    Default: us-east-1
+    Description: Region NotifyFn calls Bedrock in (Converse is not allowed in ap-south-1 for this account)
+  VoiceWebhookBase:
+    Type: String
+    Default: https://1kct0f6t1i.execute-api.ap-south-1.amazonaws.com
+    Description: Public base URL of PaalaHttpApi, used by the voice webhooks. Set explicitly to avoid a circular dependency
 
 Globals:
   Function:
@@ -215,6 +223,7 @@ Resources:
           AUDIO_BUCKET: !Ref AudioBucket
           ALERT_EMAIL_TOPIC_ARN: !Ref AlertTopic
           BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_REGION: !Ref BedrockRegion
           POLLY_VOICE_ID: Kajal
           VOICE_FUNCTION: !Ref VoiceFn    # evening alert call for farmers who opted in
           # Telegram bot token: SSM SecureString /paala/telegram/token (create it in the console first)
@@ -234,11 +243,13 @@ Resources:
             - Effect: Allow
               Action: polly:SynthesizeSpeech
               Resource: '*'
-            - Effect: Allow           # Converse uses InvokeModel; the apac.* profile spans several regions
+            - Effect: Allow           # Converse uses InvokeModel; the us.* profile routes to several US regions
               Action:
                 - bedrock:InvokeModel
-                - bedrock:InvokeModelWithResponseStream
-              Resource: '*'
+                - bedrock:Converse
+              Resource:
+                - !Sub 'arn:aws:bedrock:${BedrockRegion}:${AWS::AccountId}:inference-profile/us.amazon.nova-lite-v1:0'
+                - 'arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0'
 
   TelegramWebhookFn:
     Type: AWS::Serverless::Function
@@ -301,7 +312,7 @@ Resources:
       Environment:
         Variables:
           # Twilio signs webhooks over the exact public URL, so the function must know it.
-          VOICE_WEBHOOK_BASE: !Sub https://${PaalaHttpApi}.execute-api.${AWS::Region}.amazonaws.com
+          VOICE_WEBHOOK_BASE: !Ref VoiceWebhookBase
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FieldsTable
