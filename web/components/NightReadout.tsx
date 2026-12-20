@@ -46,7 +46,7 @@ export default function NightReadout({
   return (
     <section
       aria-label={t("coldestAt")}
-      className="relative overflow-hidden rounded-2xl bg-sky-50 p-5 text-white shadow-lg ring-1 ring-white/10 backdrop-blur-md sm:p-6"
+      className="night-readout relative overflow-hidden rounded-2xl p-5 shadow-lg ring-1 ring-white/10 sm:p-6"
     >
       <div className="relative z-10 grid gap-6 sm:grid-cols-[1.4fr_1fr] sm:items-end">
         <div>

@@ -54,10 +54,10 @@ export default function TonightView({ field, output, exampleName }: { field: Fie
     by: byLabel(prep.byDate, output.night, lang, t("prepareToday"), t("prepareTomorrow"))}) : "";
   const pFrost = Math.round(summary.pFrostNight * 100);
   const verdict = verdictText(output, t);
+  const verdictIcon = summary.level === "HIGH" ? "❄️" : summary.level === "MEDIUM" ? "🌙" : summary.level === "LOW" ? "🌤️" : "✅";
 
   return (
-    <div className="forecast-page space-y-5">
-      <div className="forecast-photo plate-dusk" aria-hidden="true" />
+    <div className="forecast-page friendly-forecast space-y-5">
       <header className="forecast-head">
         <CropArt crop={output.crop} />
         <div>
@@ -78,9 +78,12 @@ export default function TonightView({ field, output, exampleName }: { field: Fie
 
       {/* A stale forecast gives no advice: the alert above says so, and the verdict is hidden. */}
       {!output.stale && (
-        <section className={`forecast-main ${verdictStyle[summary.level] || "glass text-white"}`}>
+        <section className={`forecast-main friendly-verdict ${verdictStyle[summary.level] || "glass text-white"}`}>
           <div className="forecast-overview">
-            <h2 className="forecast-title">{verdict}</h2>
+            <h2 className="forecast-title">
+              <span className="verdict-icon" aria-hidden="true">{verdictIcon}</span>
+              <span>{verdict}</span>
+            </h2>
             {summary.minCanopy !== null && <div className="forecast-low">
               <strong>{summary.minCanopy.toFixed(1)} °C</strong>
               <p>{hi ? "फसल के पास सबसे कम" : "Lowest near your crop"}</p>
@@ -89,7 +92,10 @@ export default function TonightView({ field, output, exampleName }: { field: Fie
           </div>
           {timing && <p className="mt-3 text-xl leading-8">{timing}</p>}
           <h3 className="mt-5 border-t border-white/20 pt-4 text-base font-medium">{t("whatToDo")}</h3>
-          <p className="my-3 text-xl font-bold leading-8">{advice}</p>
+          <div className="friendly-advice">
+            <span aria-hidden="true">💧</span>
+            <p className="my-3 text-xl font-bold leading-8">{advice}</p>
+          </div>
           {(output.action.type.startsWith("IRRIGATE") || prepareOf(output)) && (
             <label className="mb-3 flex min-h-12 items-center gap-3">
               <input type="checkbox" className="size-5" checked={dry}

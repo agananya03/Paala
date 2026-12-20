@@ -7,6 +7,7 @@ import "./pages.css";
 import "./journal.css";
 import "./bloom.css";
 import "./chat.css"; /* opt-in look, only under <html data-look="bloom"> */
+import "./friendly.css"; /* farmer-friendly default surfaces and typography */
 import { LanguageProvider } from "../lib/i18n";
 import AccountGate from "../components/AccountGate";
 import SiteHeader from "../components/SiteHeader";

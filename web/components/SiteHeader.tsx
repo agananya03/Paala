@@ -2,7 +2,6 @@
 
 import { configured } from "../lib/session";
 import ThemeToggle from "./ThemeToggle";
-import LookToggle from "./LookToggle";
 import Icon from "./Icon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -65,7 +64,6 @@ export default function SiteHeader() {
           ))}
         </nav>
         <div className="mast-language"><LanguageToggle /></div>
-        <LookToggle />
         <ThemeToggle />
         <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}
           aria-label={open ? t("navClose") : t("navMenu")} aria-controls="site-menu" className="farm-menu">

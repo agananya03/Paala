@@ -100,7 +100,7 @@ export default function ReplayPage() {
   useSceneFrost(output?.summary.minCanopy != null ? frostAmount(output.summary.minCanopy) : null);
 
   return (
-    <div className="reading-page space-y-5">
+    <div className="reading-page replay-page space-y-5">
       <PageIntro title={t("replayTitle")} intro={t("replayIntro")} />
 
       <section className="glass p-5">

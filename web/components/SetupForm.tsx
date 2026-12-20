@@ -108,11 +108,11 @@ export default function SetupForm() {
   }
 
   return (
-    <div className="reading-page space-y-6">
+    <div className="reading-page setup-flow space-y-6">
       <PageIntro title={t("setupTitle")} intro={t("setupIntro")} />
 
       {result ? (
-        <section className="glass-advice p-5">
+        <section className="glass-advice setup-result p-5">
           <h2 className="farm-success text-2xl font-bold text-white">✓ {t("successTitle")}</h2>
           <p className="mt-1 text-sm text-white/85">{t("successIntro")}</p>
           <h3 className="mt-5 text-base font-semibold text-white">1 · {t("successStep1")}</h3>
@@ -147,10 +147,10 @@ export default function SetupForm() {
           )}
         </section>
       ) : (
-        <form onSubmit={onSubmit} className="glass space-y-4 p-5 sm:p-6" aria-labelledby="setup-step-title">
+        <form onSubmit={onSubmit} className="glass setup-form space-y-4 p-5 sm:p-6" aria-labelledby="setup-step-title">
           <div>
-            <p className="hud-label">{t("stepOf", { n: step + 1 })}</p>
-            <div className="mt-2 flex gap-1" aria-hidden="true">
+            <p className="hud-label setup-step-count">{t("stepOf", { n: step + 1 })}</p>
+            <div className="mt-2 flex gap-1 setup-progress" aria-hidden="true">
               {STEPS.map((key, i) => (
                 <span key={key} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-lime-200" : "bg-white/15"}`} />
               ))}
@@ -200,7 +200,7 @@ export default function SetupForm() {
               {crops.map(c => (
                 <button key={c} type="button" aria-pressed={crop === c}
                   onClick={() => { setCrop(c); setError(null); }}
-                  className={`rounded-2xl border-2 px-3 py-5 text-xl font-bold ${crop === c ? "border-emerald-200 bg-emerald-950 text-emerald-50" : "border-white/20 bg-white/5 text-white"}`}>
+                  className={`crop-tile rounded-2xl border-2 px-3 py-5 text-xl font-bold ${crop === c ? "border-emerald-200 bg-emerald-950 text-emerald-50" : "border-white/20 bg-white/5 text-white"}`}>
                   <CropArt crop={c} />
                   {crop === c && <span aria-hidden="true">✓ </span>}{t(c)}
                 </button>
@@ -277,12 +277,12 @@ export default function SetupForm() {
             </p>
           )}
 
-          <div className="flex flex-wrap gap-3">
+          <div className="setup-actions flex flex-wrap gap-3">
             {step > 0 && (
               <button
                 type="button"
                 onClick={() => move(step - 1)}
-                className="rounded-xl border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+                className="glass-button rounded-xl px-5 py-2.5 text-sm font-semibold"
               >
                 {t("back")}
               </button>
@@ -290,7 +290,7 @@ export default function SetupForm() {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-emerald-900 shadow hover:bg-lime-50 disabled:opacity-60"
+              className="rounded-xl px-5 py-2.5 text-sm font-semibold shadow disabled:opacity-60"
             >
               {step < STEPS.length - 1 ? t("next") : submitting ? t("registering") : t("registerField")}
             </button>

@@ -56,6 +56,23 @@ export default function LandingPage() {
           </Link>
           </div>
         </section>
+        <section className="friendly-steps" aria-labelledby="how-paala">
+          <h2 id="how-paala">{t("homeHowTitle")}</h2>
+          <ol>
+            <li>
+              <span aria-hidden="true">📍</span>
+              <div><strong>{t("homeHow1Title")}</strong><p>{t("homeHow1Body")}</p></div>
+            </li>
+            <li>
+              <span aria-hidden="true">🌙</span>
+              <div><strong>{t("homeHow2Title")}</strong><p>{t("homeHow2Body")}</p></div>
+            </li>
+            <li>
+              <span aria-hidden="true">🔔</span>
+              <div><strong>{t("homeHow3Title")}</strong><p>{t("homeHow3Body")}</p></div>
+            </li>
+          </ol>
+        </section>
         <nav className="farm-links" aria-label={t("homeExploreTitle")}>
           {shortcuts.map(([href, icon, title, hint]) => (
             <Link key={href} href={href}>
@@ -65,10 +82,6 @@ export default function LandingPage() {
             </Link>
           ))}
         </nav>
-        <div className="tour-row">
-          <Link href="/judges" lang="en">For judges · Technical walkthrough →</Link>
-          {!preview && process.env.NODE_ENV === "development" && <Link href="/demo">{hi ? "फतेहपुर का पूर्वानुमान" : "Live Fatehpur forecast"} →</Link>}
-        </div>
         <details className="home-note">
           <summary>{t("whatNotTitle")}</summary>
           <ul className="list-disc space-y-1 pl-5">
