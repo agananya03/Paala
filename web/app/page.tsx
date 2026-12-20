@@ -5,7 +5,10 @@ import { useLanguage } from "../lib/i18n";
 import FrostIntro from "../components/intro/FrostIntro";
 import { useIntroGate } from "../components/intro/useIntroGate";
 import LevelBadge from "../components/LevelBadge";
+import MyFields from "../components/MyFields";
 import { canopyTempAt, clockLabel, formatCelsius } from "../lib/introTimeline";
+import { CONTENT } from "../lib/content";
+import { TRACK_RECORD } from "../lib/trackRecord";
 
 /** Example "Tonight" readout, same numbers as the mock dashboard (coldest 05:00, −0.9 °C). */
 function HeroExample() {
@@ -42,7 +45,8 @@ function HeroExample() {
 }
 
 export default function LandingPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const c = CONTENT[lang];
   const intro = useIntroGate();
   return (
     <>
@@ -70,18 +74,33 @@ export default function LandingPage() {
         <HeroExample />
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        <div className="glass p-5">
-          <h2 className="text-lg font-semibold text-white">{t("tonightTitle")}</h2>
-          <p className="mt-2 text-sm leading-6 text-white/70">{t("chartTitle")}</p>
-        </div>
-        <div className="glass p-5">
-          <h2 className="text-lg font-semibold text-white">{t("linkTelegram")}</h2>
-          <p className="mt-2 text-sm leading-6 text-white/70">{t("telegramHint")}</p>
-        </div>
-        <div className="glass p-5">
-          <h2 className="text-lg font-semibold text-white">{t("replayTitle")}</h2>
-          <p className="mt-2 text-sm leading-6 text-white/70">{t("replayIntro")}</p>
+      <MyFields />
+
+      <section aria-labelledby="explore-heading" className="space-y-4">
+        <h2 id="explore-heading" className="night-text text-xl font-semibold text-white">{t("homeExploreTitle")}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link href="/track-record" className="glass-advice block p-5 transition hover:brightness-110">
+            <p className="hud-label text-emerald-200/80">{t("navRecord")}</p>
+            <p className="mt-2 text-lg font-semibold leading-snug text-white">
+              {c.record.headline(TRACK_RECORD.paala.caught, TRACK_RECORD.paala.frostNights, TRACK_RECORD.app.caught)}
+            </p>
+            <p className="mt-3 text-sm font-medium text-[#a8e1ff]">→</p>
+          </Link>
+          <Link href="/fields" className="glass block p-5 transition hover:brightness-110">
+            <p className="hud-label">{t("navMyFields")}</p>
+            <p className="mt-2 text-sm leading-6 text-white/80">{t("boardIntro")}</p>
+            <p className="mt-3 text-sm font-medium text-[#a8e1ff]">→</p>
+          </Link>
+          <Link href="/how-it-works" className="glass block p-5 transition hover:brightness-110">
+            <p className="hud-label">{t("navHow")}</p>
+            <p className="mt-2 text-sm leading-6 text-white/80">{c.how.intro}</p>
+            <p className="mt-3 text-sm font-medium text-[#a8e1ff]">→</p>
+          </Link>
+          <Link href="/guide" className="glass block p-5 transition hover:brightness-110">
+            <p className="hud-label">{t("navGuide")}</p>
+            <p className="mt-2 text-sm leading-6 text-white/80">{c.guide.intro}</p>
+            <p className="mt-3 text-sm font-medium text-[#a8e1ff]">→</p>
+          </Link>
         </div>
       </section>
 

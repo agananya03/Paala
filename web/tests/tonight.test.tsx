@@ -34,7 +34,7 @@ describe("TonightView", () => {
     renderView("en");
     expect(screen.getByText("Rameshwar's field")).toBeInTheDocument();
     expect(screen.getByText("HIGH")).toBeInTheDocument();
-    expect(screen.getByText("05:00")).toBeInTheDocument();
+    expect(screen.getAllByText("05:00").length).toBeGreaterThan(0); // readout and timeline
     expect(screen.getByText("−0.9 °C")).toBeInTheDocument();
     expect(screen.getByText(/near the crop/)).toBeInTheDocument();
     expect(screen.getByText("77%")).toBeInTheDocument();
@@ -49,17 +49,26 @@ describe("TonightView", () => {
     expect(screen.getByText("फूल आना")).toBeInTheDocument();
   });
 
-  test("renders stale notice and power conflict wording", () => {
+  test("renders power conflict wording, verdict, timeline and reasons", () => {
     const conflict: ModelOutput = {
       ...output,
-      stale: true,
       action: { ...output.action, type: "IRRIGATE_LIGHT_POWER_CONFLICT" },
       audioUrl: "/demo-alert.mp3",
     };
     renderView("en", conflict);
-    expect(screen.getByRole("alert")).toHaveTextContent("Data is old: no advice right now.");
+    expect(screen.getByText("Frost likely tonight")).toBeInTheDocument();
     expect(screen.getByText(/your power window comes too late/)).toBeInTheDocument();
     expect(screen.getByLabelText("Play alert audio")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Power 18:00–23:00, Irrigate by 22:00, Frost from 02:00, Coldest 05:00/ })).toBeInTheDocument();
+    expect(screen.getByText("Clear sky")).toBeInTheDocument();
+    expect(screen.getByText("Crop is flowering (most sensitive)")).toBeInTheDocument();
+  });
+
+  test("a stale forecast shows the notice and no advice", () => {
+    renderView("en", { ...output, stale: true });
+    expect(screen.getByRole("alert")).toHaveTextContent("Data is old: no advice right now.");
+    expect(screen.queryByText(/Start light irrigation/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Frost likely tonight")).not.toBeInTheDocument();
   });
 
   test("handles null stage gdd and null summary values without crashing", () => {

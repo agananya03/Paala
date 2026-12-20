@@ -6,6 +6,8 @@ import { useLanguage, type MessageKey } from "../../lib/i18n";
 import type { ReplayRequest, RunResponse } from "../../lib/types";
 import ReplayChart from "../../components/ReplayChart";
 import LevelBadge from "../../components/LevelBadge";
+import NightTimeline from "../../components/NightTimeline";
+import { adviceText, verdictStyle, verdictText } from "../../lib/advice";
 import PageBand from "../../components/scene/PageBand";
 import { frostAmount } from "../../lib/introTimeline";
 import { useSceneFrost } from "../../lib/sceneState";
@@ -99,6 +101,18 @@ export default function ReplayPage() {
     <div className="space-y-5">
       <PageBand title={t("replayTitle")} intro={t("replayIntro")} />
 
+      <section className="glass p-5">
+        <h2 className="text-base font-semibold text-white">{t("replayStoryTitle")}</h2>
+        <ol className="mt-3 grid gap-3 text-sm text-white/85 sm:grid-cols-3">
+          {(["replayStory1", "replayStory2", "replayStory3"] as const).map((key, i) => (
+            <li key={key} className="flex gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 font-mono text-sm font-bold text-white">{i + 1}</span>
+              <span>{t(key)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((preset) => (
           <button
@@ -141,6 +155,17 @@ export default function ReplayPage() {
 
           {output ? (
             <>
+              <p className="text-sm text-white/80">{t("replaySaidAt", { date: run.night })}</p>
+              <div className={`${verdictStyle[output.summary.level] || "glass text-white"} p-5`}>
+                <p className="text-2xl font-bold leading-tight">{verdictText(output, t)}</p>
+                <p className="mt-2 text-lg font-semibold leading-7">{adviceText(output, t)}</p>
+              </div>
+              <NightTimeline output={output} />
+              {observed && (
+                <p className="glass-info px-4 py-3 text-sm text-sky-50">
+                  {t("replayMorning", { temp: `${observed.minT2m} °C` })}
+                </p>
+              )}
               <ReplayChart output={output} observed={observed} />
               <div className="grid gap-3 text-sm sm:grid-cols-3">
                 <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">

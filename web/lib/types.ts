@@ -16,6 +16,37 @@ export interface CreateFieldRequest {
   powerWindow: PowerWindow;
   lang?: Lang;
   email?: string;
+  phone?: string;
+  callOptIn?: boolean;
+}
+
+export interface UpdateFieldRequest {
+  name?: string;
+  sowingDate?: string;
+  powerWindow?: PowerWindow;
+  lang?: Lang;
+  email?: string | null;
+  phone?: string | null;
+  callOptIn?: boolean;
+}
+
+export type HistoryOutcome = "caught" | "false_alarm" | "acted" | "missed" | "quiet_ok" | "no_reply";
+
+export interface HistoryNight {
+  night: string;
+  level: Level;
+  pFrostNight: number;
+  minCanopy: number | null;
+  coldestHour: string | null;
+  actionType: string;
+  latestStart: string | null;
+  checkin: { frost?: string; action?: string; damage?: string; photos: number } | null;
+  outcome: HistoryOutcome;
+}
+
+export interface HistoryResponse {
+  fieldId: string;
+  nights: HistoryNight[];
 }
 
 export interface FieldCreatedResponse {
@@ -34,9 +65,12 @@ export interface FieldRecord {
   powerEnd: string;
   lang: Lang;
   email?: string;
+  phone?: string;
+  callOptIn?: boolean;
   createdAt: string;
   active: boolean;
   telegramLinked: boolean;
+  telegramLink?: string;
 }
 
 export interface HourlyPoint {
@@ -81,6 +115,28 @@ export interface ModelOutput {
   observed: { minT2m: number; source: "ERA5" } | null;
   params: { dTmax: number; w0: number; soilBlend: number; sigma: number; bias: number; version: string };
   audioUrl?: string | null;
+  /** Live runs since model contract v1.2: the next two nights and the soil-preparation advice. */
+  outlook?: Outlook;
+}
+
+export interface OutlookNight {
+  night: string;
+  leadDays: number;
+  minCanopy: number | null;
+  coldestHour: string | null;
+  pFrostNight: number;
+  risk: number;
+  level: Level;
+}
+
+export interface Outlook {
+  nights: OutlookNight[];
+  prepare: {
+    type: "NONE" | "PREPARE_SOIL";
+    forNight: string | null;
+    byDate: string | null;
+    level: "MEDIUM" | "HIGH" | null;
+  };
 }
 
 export interface ReplayRequest {
