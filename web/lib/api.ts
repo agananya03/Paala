@@ -338,13 +338,18 @@ function mockChat(question: string, lang: "hi" | "en", output: ModelOutput | nul
 /** Ask Paala. With a field the farmer owns (and is signed in for), answers use that field's forecast;
  *  otherwise the public route answers from the past demo night. */
 export async function askPaala(question: string, lang: "hi" | "en", history: ChatTurn[], fieldId?: string): Promise<ChatReply> {
-  const body = JSON.stringify({ question, lang, history: history.slice(-6) });
+  const body = JSON.stringify({ question, lang, history: history.slice(-6).map(({ role, text }) => ({ role, text: text.slice(0, 500) })) });
   if (useMocks()) {
     await delay(500);
     return fieldId ? mockChat(question, lang, { ...liveMock, fieldId }, false) : mockChat(question, lang, replayMock, true);
   }
-  if (fieldId && (await accessToken())) {
-    return request<ChatReply>(`/fields/${encodeURIComponent(fieldId)}/chat`, { method: "POST", body });
+  const reply = fieldId
+    ? await request<ChatReply>(`/fields/${encodeURIComponent(fieldId)}/chat`, { method: "POST", body })
+    : await publicRequest<ChatReply>("/public/chat", { method: "POST", body });
+  if (typeof reply?.answer !== "string" || !reply.answer.trim() ||
+      reply.grounding?.demo !== !fieldId || typeof reply.grounding.tonight !== "boolean" ||
+      !(reply.source === "template" || (reply.source === "bedrock" && reply.guard?.passed === true))) {
+    throw new ApiError(502, "invalid_chat", "Invalid chat response");
   }
-  return publicRequest<ChatReply>("/public/chat", { method: "POST", body });
+  return reply;
 }

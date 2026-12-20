@@ -21,8 +21,8 @@ afterEach(() => {
 const reply = { answer: "Frost is likely (77%).", source: "bedrock", grounding: { tonight: true, demo: true, night: "2026-01-24" },
   guard: { passed: true, numbersFound: ["77"], rejectedReason: null } };
 
-function stubFetch() {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(reply), { status: 200 }));
+function stubFetch(result = reply) {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify(result), { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -41,7 +41,7 @@ test("off a field page, Ask Paala uses the public route with no sign-in token", 
 test("on the farmer's own field, Ask Paala uses the signed-in field route", async () => {
   vi.stubEnv("NEXT_PUBLIC_USE_MOCKS", "");
   token = "jwt";
-  const fetchMock = stubFetch();
+  const fetchMock = stubFetch({ ...reply, grounding: { ...reply.grounding, demo: false } });
   const { askPaala } = await import("../lib/api");
   await askPaala("Tonight?", "hi", [], "f_7Kx2ab");
   const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
@@ -72,4 +72,22 @@ test("a failed request shows a plain error, not a crash", async () => {
   fireEvent.change(screen.getByLabelText("Type your question…"), { target: { value: "frost?" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   expect(await screen.findByText(/Could not answer right now/)).toBeInTheDocument();
+});
+
+test("an expired session never forwards a field question to the public demo", async () => {
+  vi.stubEnv("NEXT_PUBLIC_USE_MOCKS", "");
+  const fetchMock = stubFetch();
+  const { askPaala } = await import("../lib/api");
+  await expect(askPaala("Tonight?", "en", [], "f_7Kx2ab")).rejects.toMatchObject({ status: 401 });
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("long answers fit the history contract and mismatched grounding is rejected", async () => {
+  vi.stubEnv("NEXT_PUBLIC_USE_MOCKS", "");
+  const fetchMock = stubFetch({ ...reply, grounding: { ...reply.grounding, demo: false } });
+  const { askPaala } = await import("../lib/api");
+  await expect(askPaala("Tonight?", "en", [{ role: "assistant", text: "a".repeat(650) }]))
+    .rejects.toMatchObject({ code: "invalid_chat" });
+  const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+  expect(JSON.parse(String(init.body)).history[0].text).toHaveLength(500);
 });

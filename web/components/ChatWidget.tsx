@@ -24,9 +24,13 @@ function speechRecognition(): any {
 }
 
 export default function ChatWidget() {
-  const { lang, t } = useLanguage();
   const path = usePathname() || "/";
   const fieldId = /^\/field\/([^/]+)/.exec(path)?.[1];
+  return <Conversation key={fieldId ?? "public"} fieldId={fieldId} />;
+}
+
+function Conversation({ fieldId }: { fieldId?: string }) {
+  const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -39,7 +43,6 @@ export default function ChatWidget() {
   const recognizer = useRef<any>(null);
 
   useEffect(() => setCanSpeak(!!speechRecognition()), []);
-  useEffect(() => setMessages([]), [fieldId]);                 // a new field starts a new conversation
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
   useEffect(() => end.current?.scrollIntoView?.({ block: "end" }), [messages, busy]);
   useEffect(() => () => recognizer.current?.abort?.(), []);
