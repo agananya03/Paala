@@ -1,2 +1,3 @@
 .aws-sam/
+.paala-data/
 __pycache__/
