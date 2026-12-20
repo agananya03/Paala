@@ -22,7 +22,10 @@ for live, non-stale `MEDIUM`/`HIGH` runs.
    to text-only alert.
 6. **Delivery** — Telegram `sendMessage` then `sendAudio` (`telegram.py`; token from SSM
    `/paala/telegram/token`), SNS email (`sns.py`) when field has email and topic ARN.
-7. **Payload** matches `contracts/alert_payload.schema.json`; `sentAt` is IST +05:30.
+7. **Phone call** — if the field has `phone` and `callOptIn: true`, Notify hands the guarded
+   `textFinal` to the Voice Lambda asynchronously (`channels.call`: `sent` = handed off). See
+   "Phone calls" below.
+8. **Payload** matches `contracts/alert_payload.schema.json`; `sentAt` is IST +05:30.
 
 ## Telegram webhook
 
@@ -77,16 +80,50 @@ does this (reliability, irrigated vs nothing, and a per-field offset the model c
 The Telegram webhook must receive `callback_query` updates (the default `allowed_updates`
 includes them).
 
+## Phone calls (Twilio, for basic phones)
+
+Code: `alerts/functions/voice/` (`VoiceFn`). Telegram needs a smartphone; a call reaches the
+father's basic phone. Only fields with a phone number and `callOptIn: true` are called.
+
+- **Evening alert call** (from Notify, MEDIUM/HIGH only): Polly `hi-IN`/`en-IN` reads the same
+  guarded `textFinal` as Telegram, then: `1` hear again, `2` "I will irrigate" (stored as
+  `callAck` on the alert item), `9` stop Paala's calls (sets `callOptIn` false).
+- **Morning check-in call** (from CheckinSend): fields with calls but no Telegram get the same
+  three questions as key presses (frost 1/2/3, action 1–4, damage 1/2/3), saved in the same
+  `checkin#<night>` item with `channel: call`. The History tab and the feedback tool read them
+  like Telegram answers. A wrong key repeats the question.
+- **Test call** (`POST /fields/{id}/test-call`, "Call me now" in Settings): a short sample
+  message, max 3 per field per day.
+
+Key presses come back to `POST /voice/alert` and `POST /voice/checkin`; every request must carry
+a valid `X-Twilio-Signature` (HMAC-SHA1 over `VOICE_WEBHOOK_BASE` + path + query + sorted form
+fields, checked against Twilio's documented example in the tests), otherwise 403.
+
+**Trial account limits (demo only):** calls only reach numbers verified in the Twilio console
+(error 21219 otherwise, shown in Settings as "not yet allowed"), the caller ID is a non-Indian
+Twilio number, Twilio plays a short trial notice before the message, and the trial lasts 30 days.
+A real rollout needs an Indian provider with business KYC. AWS End User Messaging lists India
+voice as not supported, and Amazon Connect has no Indian region and blocks outbound calls by default.
+
+Setup (once): create the trial, verify your phone, buy/claim a Twilio number, then
+`aws ssm put-parameter` for `/paala/twilio/account_sid` (String), `/paala/twilio/auth_token`
+(SecureString) and `/paala/twilio/from_number` (String, E.164). Without them every call returns
+`no_credentials` and alerts still go out on Telegram and email.
+
 ## Environment variables / IAM expected from P2
 
 - `FIELDS_TABLE`, `RUNS_TABLE`, `ALERTS_TABLE` (globals)
 - `AUDIO_BUCKET`, `ALERT_EMAIL_TOPIC_ARN`
 - `BEDROCK_MODEL_ID`, `POLLY_VOICE_ID`
 - SSM `/paala/telegram/token`, `/paala/telegram/webhook_secret` (WithDecryption)
+- SSM `/paala/twilio/account_sid`, `/paala/twilio/auth_token`, `/paala/twilio/from_number`
+- `VOICE_FUNCTION` on Notify, CheckinSend and the API (all three may invoke `VoiceFn`);
+  `VOICE_WEBHOOK_BASE` on `VoiceFn` (the public API URL Twilio posts to)
 - Notify IAM: Bedrock Converse/InvokeModel, Polly SynthesizeSpeech, S3 PutObject,
   SNS Publish, DynamoDB alerts Put/Get/Update, SSM GetParameter, CloudWatch PutMetricData
 - Webhook IAM: DynamoDB fields Get/Update/Query (`byChat`), alerts Get/Put (check-in items), SSM GetParameter
-- Check-in sender IAM: DynamoDB fields Scan, alerts Get/Put, SSM GetParameter
+- Check-in sender IAM: DynamoDB fields Scan, alerts Get/Put, SSM GetParameter, Lambda Invoke (Voice)
+- Voice IAM: DynamoDB fields Get/Update, alerts Get/Put/Update, SSM GetParameter (`paala/twilio/*`)
 
 ## Local verification
 

@@ -41,6 +41,13 @@ def capture(directory, now):
     if now.date() != night or not time(16, 30) <= now.time() < time(18):
         print("Outside pre-night window. Skipping forecast.")
         return
+    snapshot = live_snapshot(now)
+    save(path, snapshot)
+    print(f"Saved {night} forecast. Ingest bytes: {len(json.dumps(snapshot['ingest']).encode())}")
+
+
+def live_snapshot(now):
+    night = ingest.default_night(now)
     demo = json.loads(FIELD_EVENT.read_text(encoding="utf8"))
     field = {k: from_dynamo(demo[k]) for k in
              ("fieldId", "lat", "lon", "crop", "powerStart", "powerEnd", "lang")}
@@ -56,8 +63,7 @@ def capture(directory, now):
     validate(output, "model")
     if output["night"] != str(night) or output["mode"] != "live" or output["stale"]:
         raise ValueError("No fresh forecast for this night")
-    save(path, {"field": field, "ingest": weather, "model": output})
-    print(f"Saved {night} forecast. Ingest bytes: {len(json.dumps(weather).encode())}")
+    return {"field": field, "ingest": weather, "model": output}
 
 
 def reference(night, field):

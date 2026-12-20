@@ -2,7 +2,8 @@
 output (contracts/ingest_output.schema.json). Standard library only (boto3 for fixture mode comes with
 the Lambda runtime).
 
-live    36 h from 17:00 of `night`, deterministic forecast + 71-member ensemble (tagged icon / gfs).
+live    65 h from 17:00 of `night` (tonight and the next two nights, for the soil-preparation outlook),
+        deterministic forecast + 71-member ensemble (tagged icon / gfs).
         Starting at 17:00 (not "now") keeps the whole night in the data even for runs after midnight.
 both    daily Tmax/Tmin from the field's sowing date to the night (forecast archive) for growing degree
         days; best effort: if it fails the run goes on with daily = null and the model uses DAS.
@@ -19,7 +20,7 @@ from datetime import date, datetime, time, timedelta, timezone
 import openmeteo as om
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
-LIVE_HOURS = 36
+LIVE_HOURS = 65            # 17:00 night -> 09:00 three mornings later: tonight + 2 outlook nights (18:00-09:00)
 REPLAY_HOURS = 17          # 17:00 -> 09:00
 NIGHT_START = time(17)
 

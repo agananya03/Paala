@@ -285,7 +285,11 @@ def handle_update(
         logger.warning("Telegram bot token unavailable")
         return _response(500, {"error": "bot token unavailable"})
 
-    field_id = match.group(1)
+    payload = match.group(1) or ""
+    field_id, _, code = payload.rpartition("_")
+    if not re.fullmatch(r"[a-f0-9]{32}", code):
+        field_id = payload
+        code = ""
     if not field_id or not FIELD_ID_RE.match(field_id):
         _send_message(chat_id, "Invalid field link. Please use the Paala setup link.", token, transport)
         return _response(200, {"ok": True})
@@ -306,11 +310,15 @@ def handle_update(
         )
         return _response(200, {"ok": True})
 
+    if not code or existing.get("telegramCode") != code or existing.get("telegramChatId") is not None:
+        _send_message(chat_id, "Use a new link from your Paala account.", token, transport)
+        return _response(200, {"ok": True})
     try:
         table.update_item(
             Key={"fieldId": field_id},
-            UpdateExpression="SET telegramChatId = :chat",
-            ExpressionAttributeValues={":chat": int(chat_id)},
+            UpdateExpression="SET telegramChatId = :chat REMOVE telegramCode",
+            ConditionExpression="telegramCode = :code AND attribute_not_exists(telegramChatId)",
+            ExpressionAttributeValues={":chat": int(chat_id), ":code": code},
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("field link update failed: %s", type(exc).__name__)

@@ -21,7 +21,7 @@
   "properties": {
     "alertId": {
       "type": "string",
-      "pattern": "^a_\\d{8}_f_[A-Za-z0-9_-]{4,21}_(MEDIUM|HIGH)$",
+      "pattern": "^a_\\d{8}_f_[A-Za-z0-9_-]{4,21}_(MEDIUM|HIGH|PREPARE)$",
       "description": "a_<yyyymmdd>_<fieldId>_<level>"
     },
     "fieldId": {
@@ -33,7 +33,17 @@
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
     },
     "level": {
+      "description": "Tonight's level; for kind prepare, the level of the night ahead.",
       "enum": ["MEDIUM", "HIGH"]
+    },
+    "kind": {
+      "description": "Optional (default tonight). prepare = soil preparation for a risky night ahead, sent on an evening that needs no irrigation itself; stored under alertKey night#{night}#PREPARE.",
+      "enum": ["tonight", "prepare"]
+    },
+    "forNight": {
+      "description": "kind prepare: the night the advice is for.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
     },
     "lang": {
       "enum": ["hi", "en"]
@@ -82,6 +92,10 @@
           "enum": ["sent", "failed", "skipped"]
         },
         "email": {
+          "enum": ["sent", "failed", "skipped"]
+        },
+        "call": {
+          "description": "Phone call (Twilio). sent = handed to the Voice Lambda; the call itself may still fail (see its logs). Optional: absent in older payloads.",
           "enum": ["sent", "failed", "skipped"]
         }
       }

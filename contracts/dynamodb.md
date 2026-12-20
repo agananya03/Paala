@@ -4,11 +4,22 @@ Owner: P2. Frozen Thu 10 PM; changes need a PR approved by 2 people.
 
 All tables use `PAY_PER_REQUEST` billing. Resource names are prefixed `paala-`. JSON keys are camelCase.
 
+## Account ownership
+
+The API assigns `ownerId` from the Cognito access token subject verified by API Gateway.
+The fields table has a sparse `byOwner` index keyed by `ownerId` with `name` and `createdAt`
+projected alongside the primary key. Existing unowned fields require verified migration.
+Do not assign them to the first account presenting a field ID. The optional `telegramCode`
+is consumed atomically when the first Telegram chat links to a field.
+
+Replay runs retain their initiating `ownerId` during both success and failure updates.
+Live run reads check ownership against the field. Ownerless replays are private and unavailable.
+
 ## Tables
 
 | Table | Keys | Attributes | Notes |
 | --- | --- | --- | --- |
-| `paala-fields` | PK `fieldId` | name, lat, lon, crop, sowingDate, powerStart, powerEnd, lang, email, telegramChatId, createdAt, active, frostOffsetC?, frostOffsetSdC?, frostOffsetNights? | GSI `byChat` on `telegramChatId` |
+| `paala-fields` | PK `fieldId` | name, lat, lon, crop, sowingDate, powerStart, powerEnd, lang, email, phone?, callOptIn?, telegramChatId, createdAt, active, frostOffsetC?, frostOffsetSdC?, frostOffsetNights? | GSI `byChat` on `telegramChatId` |
 | `paala-runs` | PK `fieldId`, SK `runKey` | runId, mode, night, level, risk, status, output (JSON, ~6 KB), ttl | GSI `byRunId` on `runId`. Live runs expire after 14 days (TTL attribute `ttl`) |
 | `paala-alerts` | PK `fieldId`, SK `alertKey` | alert payload (see `alert_payload.schema.json`); morning check-in items (`kind = checkin`) | Dedupe: one alert per field per night per level; one check-in per field per night |
 
@@ -34,6 +45,8 @@ All tables use `PAY_PER_REQUEST` billing. Resource names are prefixed `paala-`. 
 | powerStart, powerEnd | S (HH:MM) | `18:00`, `23:00` |
 | lang | S | `hi` / `en` |
 | email | S (optional) | |
+| phone | S (optional, E.164) | `+919876543210`: number for phone-call alerts. Set at setup or with `PATCH /fields/{fieldId}` |
+| callOptIn | BOOL (optional) | true only when the farmer agreed to calls; never true without `phone` |
 | telegramChatId | N or S (set by /start webhook) | |
 | createdAt | S (ISO-8601 +05:30) | |
 | active | BOOL | true |
@@ -68,7 +81,10 @@ The three offset attributes are written by an operator (or a later job) from the
 | alertKey | S (SK) | `night#{night}#{level}` |
 | (payload) | | alertId, level, lang, textTemplate, textFinal, guard, audioS3Key, channels, sentAt |
 
-Check-in items (`alertKey = checkin#<night>`, written by the Telegram check-in, `docs/alerts.md`): kind `checkin`, night, lang, alertLevel (the night's alert level or null), step (`frost` / `action` / `damage` / `photo` / `done` / `send_failed`), answers (`frost`: yes / no / unsure, `action`: irrigated / sprayed / smoke / nothing, `damage`: none / mild / severe), photoFileIds (Telegram file ids, max 3), askedAt, answeredAt.
+Check-in items (`alertKey = checkin#<night>`, written by the Telegram check-in, `docs/alerts.md`): kind `checkin`, night, lang, alertLevel (the night's alert level or null), step (`frost` / `action` / `damage` / `photo` / `done` / `send_failed`), answers (`frost`: yes / no / unsure, `action`: irrigated / sprayed / smoke / nothing, `damage`: none / mild / severe), photoFileIds (Telegram file ids, max 3), askedAt, answeredAt, channel? (`call` when asked by phone; answers then come from key presses, same words).
+
+Alert items may also carry `callAck = will_irrigate` and `callAckAt` (farmer pressed 2 on the evening call).
+Test-call items (`alertKey = testcall#<IST date>#<1..3>`, kind `testcall`, at): one per "Call me now", at most 3 a day.
 
 ## Dedupe rule
 

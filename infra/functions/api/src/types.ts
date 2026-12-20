@@ -20,9 +20,48 @@ export interface FieldRecord {
   powerEnd: string;
   lang: Lang;
   email?: string;
+  phone?: string;
+  callOptIn?: boolean;
   telegramChatId?: number;
   createdAt: string;
   active: boolean;
+  [key: string]: unknown;
+}
+
+/** PATCH /fields/{fieldId}: every key optional; email/phone null clears them. */
+export interface UpdateFieldRequest {
+  name?: string;
+  sowingDate?: string;
+  powerWindow?: PowerWindow;
+  lang?: Lang;
+  email?: string | null;
+  phone?: string | null;
+  callOptIn?: boolean;
+}
+
+/** A check-in item from paala-alerts (alertKey checkin#<night>). */
+export interface CheckinItem {
+  fieldId: string;
+  alertKey: string;
+  night: string;
+  answers?: { frost?: string; action?: string; damage?: string };
+  photoFileIds?: string[];
+  [key: string]: unknown;
+}
+
+// acted: warned, farmer protected the crop and saw no frost, so we cannot tell whether frost would have come.
+export type HistoryOutcome = "caught" | "false_alarm" | "acted" | "missed" | "quiet_ok" | "no_reply";
+
+export interface HistoryNight {
+  night: string;
+  level: "NONE" | "LOW" | "MEDIUM" | "HIGH";
+  pFrostNight: number;
+  minCanopy: number | null;
+  coldestHour: string | null;
+  actionType: string;
+  latestStart: string | null;
+  checkin: { frost?: string; action?: string; damage?: string; photos: number } | null;
+  outcome: HistoryOutcome;
 }
 
 export interface CreateFieldRequest {
@@ -34,6 +73,8 @@ export interface CreateFieldRequest {
   powerWindow: PowerWindow;
   lang?: Lang;
   email?: string;
+  phone?: string;
+  callOptIn?: boolean;
 }
 
 export interface RunItem {

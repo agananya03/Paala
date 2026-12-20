@@ -51,17 +51,25 @@ EXTRA_MODELS = {"gfs": "gfs_seamless", "icon": "icon_seamless"}
 # First winter each archive covers in Rajasthan (checked 19 Dec 2026): IFS from Dec 2017, GFS from Nov 2021,
 # ICON from mid-Nov 2022. Earlier winters are not requested for a model (saves API calls).
 MODEL_FIRST_WINTER = {"default": 2017, "gfs": 2021, "icon": 2022}
-# Day-ahead forecasts (previous-runs API, `<var>_previous_day1` = the run issued ~24 h earlier), to measure
-# how much wider the error is at Paala's lead time (decision ~16:30, coldest hour ~06:00 next morning).
+# Older forecasts (previous-runs API, `<var>_previous_dayK` = the run issued ~K x 24 h earlier), to measure
+# how much wider the error is at the lead times Paala uses: K = 1 is tonight at the 16:30 decision (coldest
+# hour ~06:00 next morning); K = 2, 3 are the next two nights, which the soil-preparation outlook looks at.
 # Archives start (checked 2026-12-20): ecmwf_ifs025 Feb 2024, gfs_seamless Nov 2021, icon_seamless Jan 2024.
 # ecmwf_ifs025 stands in for the default IFS (no day-ahead archive); fc_ifs025_tmin_c (its day-0 run) is
 # kept so the two can be compared on the same nights.
 D1_MODELS = {"ifs": "ecmwf_ifs025", "gfs": "gfs_seamless", "icon": "icon_seamless"}
 D1_FIRST_WINTER = {"ifs": 2023, "gfs": 2021, "icon": 2023}
 D1_HOURLY = ("temperature_2m", "dew_point_2m", "cloud_cover", "cloud_cover_low", "wind_speed_10m")
-D1_SUMMARY = {"fc_tmin_c": "fc_d1_tmin_c", "fc_wind_night_ms": "fc_d1_wind_night_ms",
-              "fc_cc_night_pct": "fc_d1_cc_night_pct", "fc_cclow_night_pct": "fc_d1_cclow_night_pct",
-              "fc_dpd_night_c": "fc_d1_dpd_night_c"}
+LEAD_DAYS = (1, 2, 3)
+
+
+def lead_summary(k: int) -> dict:
+    """Day-0 summary column -> its K-day-old counterpart (IFS)."""
+    return {c: c.replace("fc_", f"fc_d{k}_", 1) for c in
+            ("fc_tmin_c", "fc_wind_night_ms", "fc_cc_night_pct", "fc_cclow_night_pct", "fc_dpd_night_c")}
+
+
+D1_SUMMARY = lead_summary(1)
 
 # Accepted ISD quality codes (0/1 passed checks, 4/5 passed with source flags). 2/3/6/7 = suspect/erroneous.
 GOOD_QC = set("0145")
@@ -122,7 +130,7 @@ FIELDS = ["station", "region", "wmo", "lat", "lon", "elev_m", "night", "morning"
           "fc_tmin_c", "fc_tmin_hour", "fc_tmin_night_c", "fc_wind_night_ms", "fc_cc_night_pct",
           "fc_cclow_night_pct", "fc_dpd_night_c", "fc_soil0_min_c",
           "fc_gfs_tmin_c", "fc_icon_tmin_c", "era5_tmin_c", "fc_ifs025_tmin_c",
-          *D1_SUMMARY.values(), "fc_gfs_d1_tmin_c", "fc_icon_d1_tmin_c",
+          *(c for k in LEAD_DAYS for c in (*lead_summary(k).values(), f"fc_gfs_d{k}_tmin_c", f"fc_icon_d{k}_tmin_c")),
           "fc_err_c", "fc_gfs_err_c", "fc_icon_err_c", "era5_err_c", "press_tmin_c", "qc_flags", "use_in_fit"]
 
 
@@ -302,14 +310,20 @@ def openmeteo(url: str, st: Station, first: date, last: date, hourly: tuple, cac
     return json.loads(path.read_text(encoding="utf-8")) if path else {}
 
 
-def openmeteo_d1(st: Station, first: date, last: date, model: str, hourly: tuple, cache: Path,
-                 tag: str) -> dict:
-    """Day-ahead forecast (previous-runs API) with the `_previous_day1` suffix stripped, so the same
+def openmeteo_prev(st: Station, first: date, last: date, model: str, hourly: tuple, cache: Path,
+                   tag: str, day: int = 1) -> dict:
+    """K-day-old forecast (previous-runs API) with the `_previous_dayK` suffix stripped, so the same
     window/summary helpers apply. Hours before an archive starts come back as nulls -> None."""
-    raw = openmeteo(PREVRUNS_URL, st, first, last, tuple(f"{k}_previous_day1" for k in hourly), cache, tag,
+    suffix = f"_previous_day{day}"
+    raw = openmeteo(PREVRUNS_URL, st, first, last, tuple(f"{k}{suffix}" for k in hourly), cache, tag,
                     models=model)
     h = raw.get("hourly") or {}
-    return {"hourly": {k.removesuffix("_previous_day1"): v for k, v in h.items()}} if h else {}
+    return {"hourly": {k.removesuffix(suffix): v for k, v in h.items()}} if h else {}
+
+
+def openmeteo_d1(st: Station, first: date, last: date, model: str, hourly: tuple, cache: Path,
+                 tag: str) -> dict:
+    return openmeteo_prev(st, first, last, model, hourly, cache, tag, day=1)
 
 
 # -------------------------------------------------------------------------------------------------- QC
@@ -371,10 +385,11 @@ def build(cache: Path, winters: list[int], press_csv: Path) -> tuple[list[dict],
             ifs025 = index_hourly(openmeteo(HISTFC_URL, st, first, last, ("temperature_2m",), cache,
                                             "histfc_ifs025", models=D1_MODELS["ifs"])
                                   if w >= D1_FIRST_WINTER["ifs"] else {})
-            d1 = {name: index_hourly(openmeteo_d1(st, first, last, m, D1_HOURLY if name == "ifs"
-                                                  else ("temperature_2m",), cache, f"prev1_{name}")
-                                     if w >= D1_FIRST_WINTER[name] else {})
-                  for name, m in D1_MODELS.items()}
+            prev = {k: {name: index_hourly(openmeteo_prev(st, first, last, m, D1_HOURLY if name == "ifs"
+                                                          else ("temperature_2m",), cache, f"prev{k}_{name}", k)
+                                           if w >= D1_FIRST_WINTER[name] else {})
+                        for name, m in D1_MODELS.items()}
+                    for k in LEAD_DAYS}
             if fc.get("time"):
                 stats["fc_first"].setdefault(st.name, fc["time"][0][:10])
             for n in nights:
@@ -391,10 +406,11 @@ def build(cache: Path, winters: list[int], press_csv: Path) -> tuple[list[dict],
                 for name, h in extra.items():
                     row[f"fc_{name}_tmin_c"] = day_min(h, day0)
                 row["fc_ifs025_tmin_c"] = day_min(ifs025, day0)
-                s1 = summarise_night(d1["ifs"], n) if d1["ifs"].get("time") else {}
-                row.update({new: s1.get(old) for old, new in D1_SUMMARY.items()})
-                row["fc_gfs_d1_tmin_c"] = day_min(d1["gfs"], day0)
-                row["fc_icon_d1_tmin_c"] = day_min(d1["icon"], day0)
+                for k, dk in prev.items():
+                    sk = summarise_night(dk["ifs"], n) if dk["ifs"].get("time") else {}
+                    row.update({new: sk.get(old) for old, new in lead_summary(k).items()})
+                    row[f"fc_gfs_d{k}_tmin_c"] = day_min(dk["gfs"], day0)
+                    row[f"fc_icon_d{k}_tmin_c"] = day_min(dk["icon"], day0)
                 o = row["obs_tmin_c"]
                 for col, err in (("fc_tmin_c", "fc_err_c"), ("fc_gfs_tmin_c", "fc_gfs_err_c"),
                                  ("fc_icon_tmin_c", "fc_icon_err_c"), ("era5_tmin_c", "era5_err_c")):
@@ -455,8 +471,8 @@ def write_csv(rows: list[dict], out: Path, winters: list[int]) -> None:
         "#   (= ECMWF IFS for Rajasthan, checked 2026-12-19); fc_gfs_/fc_icon_: models=gfs_seamless/icon_seamless,\n"
         "#   the families of the live ensemble. Same 24 h window; *_night = 18:00 night -> 09:00 morning IST.\n"
         "# era5_tmin_c: Open-Meteo archive with models=era5 (reanalysis), comparison only.\n"
-        "# *_d1_*: day-ahead forecast for the same window (previous-runs API, run issued ~24 h earlier):\n"
-        "#   fc_d1_* = ecmwf_ifs025 (from Feb 2024), fc_gfs_d1_ (Nov 2021), fc_icon_d1_ (Jan 2024);\n"
+        "# *_dK_*: the forecast issued ~K x 24 h earlier for the same window (previous-runs API, K = 1, 2, 3):\n"
+        "#   fc_dK_* = ecmwf_ifs025 (from Feb 2024), fc_gfs_dK_ (Nov 2021), fc_icon_dK_ (Jan 2024);\n"
         "#   fc_ifs025_tmin_c = ecmwf_ifs025 day-0, to compare with the default IFS on the same nights.\n"
         "# fc_err_c = fc_tmin_c - obs_tmin_c (negative = forecast too cold). Empty = missing; never filled in.\n"
         "# press_tmin_c: value(s) for the same morning in fixtures/obs_rajasthan_tmin_multistation.csv.\n"
