@@ -5,6 +5,11 @@ power window overlaps [now, latestStart]  -> IRRIGATE_LIGHT, deadline = min(late
 otherwise                                 -> IRRIGATE_LIGHT_POWER_CONFLICT (no invented chemical advice)
 LOW -> WATCH, NONE -> NONE.
 
+Soil preparation (decide_prepare), the first of two stages: when a night in the 2-night outlook reaches
+MEDIUM or HIGH and tonight needs no irrigation, advise wetting dry soil by the day before that night, so it
+drains in time (FAO, Frost Protection 2005, ch. 6: "a day or two early"). Tonight's irrigation advice is the
+second stage and always wins: one message per evening, and irrigating tonight wets the soil anyway.
+
 Power-window times are placed on the night: 12:00-23:59 on `night`, 00:00-11:59 on the next day,
 so a 22:00-02:00 window works. The deadline is floored to a full hour (earlier = safer).
 """
@@ -12,7 +17,7 @@ from dataclasses import dataclass, asdict, field
 from datetime import date, datetime, time, timedelta
 from typing import Optional, Sequence
 
-from .config import LATEST_START_CAP_HOUR, ONSET_LEAD_HOURS
+from .config import LATEST_START_CAP_HOUR, ONSET_LEAD_HOURS, PREPARE_LEVELS
 from .risk import Summary
 
 FMT = "%Y-%m-%dT%H:%M"
@@ -70,3 +75,21 @@ def decide_action(summary: Summary, power_window: tuple, now: datetime, night: d
         deadline = min(latest, pw_end).replace(minute=0)
         return Action("IRRIGATE_LIGHT", deadline.strftime(FMT), window, list(reasons))
     return Action("IRRIGATE_LIGHT_POWER_CONFLICT", latest.strftime(FMT), window, list(reasons))
+
+
+IRRIGATE_TYPES = ("IRRIGATE_LIGHT", "IRRIGATE_LIGHT_POWER_CONFLICT")
+
+
+def decide_prepare(tonight_type: str, outlook_nights: Sequence[dict], night: date) -> dict:
+    """{"type": "PREPARE_SOIL", "forNight", "byDate", "level"} for the earliest risky outlook night, else
+    {"type": "NONE", ...null}. outlook_nights: dicts with "night" (ISO date) and "level", in date order."""
+    none = {"type": "NONE", "forNight": None, "byDate": None, "level": None}
+    if tonight_type in IRRIGATE_TYPES:
+        return none
+    for n in outlook_nights:
+        if n["level"] in PREPARE_LEVELS:
+            target = date.fromisoformat(n["night"])
+            by = max(target - timedelta(days=1), night)
+            return {"type": "PREPARE_SOIL", "forNight": target.isoformat(), "byDate": by.isoformat(),
+                    "level": n["level"]}
+    return none

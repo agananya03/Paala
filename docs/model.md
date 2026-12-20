@@ -78,6 +78,8 @@ Every number an alert can say is passed downstream as a pre-formatted string in 
 
 Irrigating costs C every time; not irrigating before a frost loses L, the part irrigation would have saved. With calibrated probabilities, acting whenever P(frost) ≥ C/L is cheapest on average (Richardson 2000). Report: `model/tools/decision_value_report.md`.
 
+The website's Track record page (`/track-record`) shows the same held-out IFS station-nights at the shipped 0.2 threshold: every warned or frost night, per station and per winter, next to what the weather app's raw number would have done. Regenerate `web/lib/trackRecord.json` with `python model/tools/track_record.py` after any refit; never edit the JSON by hand.
+
 | | Value | Status |
 |---|---|---|
 | Crop value | 15 q/ha × ₹6,200/q ≈ ₹93,000/ha | Rajasthan yield ~1,500 kg/ha 2024-25 (iGrain estimate); MSP 2026-27 (PIB) |
@@ -103,9 +105,75 @@ Money alone says act above ~0.09. Two costs are not in that number: groundwater 
 
 ## 6. Staleness
 
+The tonight endpoint checks issue time again on every read. It returns the existing pending response for future, invalid or older-than-six-hour timestamps and for other nights. The night rolls over at noon IST. Open field pages retire live advice at the earlier of these limits.
+
 The output is **stale** (level NONE, action NONE) if it was issued more than 6 h after the data was fetched, or if any one input has more than 3 missing hours overnight. A stale forecast can look exactly like a calm, clear night, so Paala stays silent rather than guess.
 
 ---
+
+### Outlook calibration
+
+Day 1 keeps the original coefficients. For days 2 and 3, the runtime table supplements the checked-in CSV with [Open-Meteo previous runs](https://previous-runs-api.open-meteo.com/) from 1 December 2024 through 28 February 2025 IST. The final complete night starts on 27 February. The CSV alone lacks these horizons.
+
+To reproduce the fit, use the station list, models, hourly fields and night windows in `build_station_pairs.py`. Join only the day-2 and day-3 columns for those nights to the original eligible rows by station and night. For each horizon, run `fit_bias.py`'s M3w `day_ahead_predictions`, `fit_lead` and `monotone_leads`. A full rebuild with all available winters may produce different coefficients.
+
+Each later horizon had 1,480 matched nights per family. Five-fold cross-validation by week gave mean CRPS of 1.052 °C on day 2 and 1.082 °C on day 3, compared with 1.084 and 1.135 °C without lead adjustment. Lower is better. These scores cover one winter of station air temperatures. They do not measure crop damage or validate the adjustment on a future winter.
+
+### Rolling winter evaluation
+
+Run `python model/tools/winter_backtest.py` to reproduce the [winter report](../model/tools/winter_backtest_report.md)
+offline. The original station file stays unchanged. The supplemental day-2 and day-3 runs cover
+2022–23 through 2024–25 for GFS and parts of 2023–24 onward for IFS and ICON. Each test winter
+uses earlier winters for both the base fit and lead adjustment. A second run excludes Sikar and
+Churu from both fits. Missing lead-specific weather inputs use training means.
+
+**Decision — retain the current coefficients.** On 1,946 matched IFS nights in 2024–25, the rolling
+day-2 adjustment cut false alarms from 64 to 36 but increased misses from 18 to 26 compared
+with the unadjusted base. Day-3 misses rose from 17 to 24. The existing runtime table used
+that winter for calibration, so it cannot serve as an independent comparator for those nights.
+
+For 2025–26, five stations supplied 600 separate hourly-minimum observations, including only
+eight cold events. On these nights, the rolling IFS adjustment caught the same eight events
+as the shipped adjustment and reduced false alarms from 36 to 33 on day 2 and 40 to 35 on day 3.
+GFS Brier scores worsened at every horizon. These [NOAA daily minima](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt)
+carry measurement flag H. They can miss lows between hourly readings and may cover different
+time windows. They are excluded from calibration and the public track record.
+
+### Family corrections and probability averaging
+
+The [matched comparisons](../model/tools/winter_backtest_report.md) keep the 0.20 threshold fixed.
+Each family and horizon can retain its rolling temperature correction, halve it or drop it.
+Selection uses earlier rolling forecasts and requires no increase in misses, false alarms
+or Brier score. Across all stations the full correction remained selected throughout.
+With Sikar and Churu excluded from training, the only change (half the day-3 GFS shift
+in 2024–25) traded one fewer false alarm for one additional miss.
+
+An equal average of IFS, GFS and ICON probabilities improved Brier scores at all three
+horizons in both evaluation winters. On 1,946 matched nights in 2024–25, day-3 misses
+fell from 24 to 9 versus rolling IFS, while false alarms rose from 58 to 70. On the
+separate 2025–26 hourly proxy, day-3 misses rose from zero to three out of eight events.
+These exploratory comparisons use station minima and deterministic forecast families.
+They do not establish an improvement over the live canopy ensemble. Keep the runtime unchanged.
+
+### Reducing false alarms in the three-family average
+
+The [matched comparison](../model/tools/winter_backtest_report.md) uses 2024–25 as the first winter with
+complete rolling corrections for all families. Two experiments used its 1,946 station-nights
+to select rules independently for each horizon. The table shows the separate 600 station-nights
+in 2025–26, with eight cold events. Each row covers the same nights at a different lead time.
+
+| Horizon | Equal average false alarms | Fitted weights false alarms | Second forecast minimum | With minimum, false alarms | Hits with minimum vs equal |
+|---|---:|---:|---:|---:|---:|
+| Tonight | 32 | 33 | 10% | 30 | 8 vs 8 |
+| Day 2 | 29 | 33 | Disabled | 29 | 6 vs 6 |
+| Day 3 | 31 | 31 | 10% | 27 | 5 vs 5 |
+
+The second rule keeps the mean probability threshold at 20% and checks the second-highest
+family probability before warning. It leaves probability scores unchanged. No positive
+minimum reduced training false alarms on day 2 while preserving all detections.
+The separate Churu holdout showed no reduction in false alarms. The 2025–26 proxy
+had already been examined during exploration, so validate this rule on new observations
+before deployment. These comparisons are against equal averaging, not live farmer alerts.
 
 ## 7. Calibration: the backtest (`model/notebooks/backtest.ipynb`)
 

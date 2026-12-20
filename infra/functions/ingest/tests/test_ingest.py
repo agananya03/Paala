@@ -17,12 +17,13 @@ def test_live_from_fixtures_is_schema_valid(fake, clock, ingest_validator):
     out = handler.lambda_handler({"field": FIELD, "mode": "live", "night": "2026-12-18"})
     ingest_validator.validate(out)
     t = out["hourly"]["time"]
-    assert (len(t), t[0], t[-1]) == (36, "2026-12-18T17:00", "2026-12-20T04:00")
+    # 65 h: tonight and the two outlook nights, 18:00-09:00 each
+    assert (len(t), t[0], t[-1]) == (65, "2026-12-18T17:00", "2026-12-21T09:00")
     assert out["fetchedAt"] == "2026-12-18T16:30:05+05:30" and out["fieldId"] == FIELD["fieldId"]
     assert out["ensemble"]["members"] == 71                        # 40 ICON-EPS + 31 GEFS, controls kept
-    assert all(len(m) == 36 for m in out["ensemble"]["temperature_2m"])
-    # the saved forecast ends 2026-12-19 23:00: the last 5 hours are missing, not invented
-    assert out["hourly"]["temperature_2m"][-5:] == [None] * 5
+    assert all(len(m) == 65 for m in out["ensemble"]["temperature_2m"])
+    # the saved forecast ends 2026-12-19 23:00: the last 34 hours are missing, not invented
+    assert out["hourly"]["temperature_2m"][-34:] == [None] * 34
     assert None not in out["hourly"]["temperature_2m"][:31]
 
 
@@ -31,7 +32,7 @@ def test_live_asks_open_meteo_for_the_right_window_and_units(fake, clock):
     handler.lambda_handler({"field": FIELD, "mode": "live", "night": "2026-12-18"})
     for url in (om.FORECAST_URL, om.ENSEMBLE_URL):
         (p,) = fake.params_for(url)
-        assert (p["start_hour"], p["end_hour"]) == ("2026-12-18T17:00", "2026-12-20T04:00")
+        assert (p["start_hour"], p["end_hour"]) == ("2026-12-18T17:00", "2026-12-21T09:00")
         assert (p["wind_speed_unit"], p["timezone"]) == ("ms", "Asia/Kolkata")
     assert set(fake.params_for(om.FORECAST_URL)[0]["hourly"].split(",")) == set(om.HOURLY)
 

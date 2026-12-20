@@ -5,12 +5,23 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 _path = Path(__file__).resolve().parents[1] / "tools" / "fit_bias.py"
 _spec = importlib.util.spec_from_file_location("fit_bias", _path)
 fb = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = fb
 _spec.loader.exec_module(fb)
+
+
+def test_incomplete_outlook_fit_cannot_replace_runtime():
+    enough = fb.Lead(np.zeros(3), np.zeros(3), np.full(3, fb.MIN_LEAD_ROWS))
+    thin = fb.Lead(np.zeros(3), np.zeros(3), np.array([300, 299, 300]))
+    with pytest.raises(ValueError, match="day 2 ifs"):
+        fb.require_outlook_data({1: enough})
+    with pytest.raises(ValueError, match="day 3 gfs"):
+        fb.require_outlook_data({1: enough, 2: enough, 3: thin})
+    fb.require_outlook_data({1: enough, 2: enough, 3: enough})
 
 
 def test_erf_and_normal_cdf_match_math():

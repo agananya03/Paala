@@ -74,7 +74,32 @@ _TEMPLATES = {
     ),
 }
 
+# Soil preparation, the first of the two stages (model outlook.prepare): sent on an evening that needs no
+# irrigation itself, when one of the next two nights is risky. FAO (Frost Protection 2005, ch. 6): wet dry
+# soil a day or two before a frost night so the water drains; moist soil stores more of the day's heat.
+PREPARE_ACTION = "PREPARE_SOIL"
+PREPARE_KEY = "PREPARE"            # alert record slot: night#{night}#PREPARE (never a tonight level)
+_PREPARE_TEMPLATES = {
+    "hi": (
+        "🌱 पाले की तैयारी — {field_name}\n"
+        "{prepareFor} की रात पाले की संभावना: {preparePFrostPct}%।\n"
+        "सलाह: अगर मिट्टी सूखी है, तो {prepareBy} तक बिजली के समय में हल्की सिंचाई कर दें, "
+        "ताकि पाले की रात से पहले पानी नीचे बैठ जाए और मिट्टी नम रहे। खेत में पानी न भरें।\n"
+        "उस शाम पाला फिर से ताज़ा अनुमान भेजेगा।\n"
+        "(यह अनुमान है, IMD की आधिकारिक चेतावनी नहीं। अपने KVK से भी पुष्टि करें।)"
+    ),
+    "en": (
+        "🌱 Frost ahead — {field_name}\n"
+        "Chance of frost on the night of {prepareFor}: {preparePFrostPct}%.\n"
+        "Advice: if your soil is dry, give a light irrigation in your power hours by {prepareBy}, "
+        "so the water drains before the cold night and the soil stays moist. Do not flood the field.\n"
+        "Paala will send a fresh forecast that evening.\n"
+        "(This is an estimate, not an official IMD warning. Check with your KVK.)"
+    ),
+}
+
 _REQUIRED_FACTS = ("minCanopy", "coldestHour", "latestStart", "pFrostPct")
+PREPARE_REQUIRED_FACTS = ("prepareFor", "prepareBy", "preparePFrostPct")
 _FIELD_NAME_FALLBACK = {"hi": "आपका खेत", "en": "Your field"}
 
 
@@ -115,6 +140,25 @@ def render_template(
     return template.format(**values)
 
 
+def render_prepare(lang: str | None, field_name: str | None, facts: Mapping[str, str]) -> str:
+    """Render the soil-preparation template. Raises ValueError if a prepare fact is missing/empty."""
+    language = normalize_lang(lang)
+    values = {}
+    for key in PREPARE_REQUIRED_FACTS:
+        value = facts.get(key)
+        if value is None or str(value) == "":
+            raise ValueError(f"missing required prepare fact: {key!r}")
+        values[key] = str(value)
+    values["field_name"] = (field_name or "").strip() or _FIELD_NAME_FALLBACK[language]
+    return _PREPARE_TEMPLATES[language].format(**values)
+
+
+def prepare_of(model: Mapping) -> Mapping | None:
+    """The model's soil-preparation advice, or None."""
+    prepare = ((model.get("outlook") or {}).get("prepare") or {})
+    return prepare if prepare.get("type") == PREPARE_ACTION else None
+
+
 def render_alert(model: Mapping, field: Mapping) -> str:
     """Render ``textTemplate`` from a model output and field record.
 
@@ -123,6 +167,8 @@ def render_alert(model: Mapping, field: Mapping) -> str:
     level = model["summary"]["level"]
     action_type = model["action"]["type"]
     facts = model.get("facts") or {}
+    if level not in SUPPORTED_LEVELS and prepare_of(model):
+        return render_prepare(field.get("lang", "hi"), field.get("name"), facts)
     return render_template(
         level=level,
         action_type=action_type,

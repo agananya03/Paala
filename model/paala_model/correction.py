@@ -20,8 +20,9 @@ its own offset d ~ N(m, s^2) relative to this correction; written to the field r
 frostOffsetSdC) it is added to the shift and its sd replaces the place uncertainty it was learned against.
 
 Lead time: the fit uses the first hours of each forecast run; Paala decides ~14 h before the coldest hour.
-lead_f and extra_f (lead_time in the JSON) are the mean shift and extra spread measured on day-ahead
-forecasts (model/tools/bias_fit_report.md, section 3b).
+lead_f and extra_f are the mean shift and extra spread measured on forecasts issued K days earlier
+(lead_time_by_day in the JSON; bias_fit_report.md sections 3b, 3c). K = 1 is tonight; the soil-preparation
+outlook uses K = 2, 3 for the next two nights. Files without the table fall back to lead_time (K = 1).
 
 Ensemble members: when the ingest says which system each member comes from (ensemble.family, contract
 v1.1), each member gets its own system's shift and spread. Without it, each member gets the member-count-
@@ -60,7 +61,13 @@ def night_covariates(t2m, td, cloud, cloud_low, wind) -> dict:
             "clear_calm": float((1.0 - cc) * (1.0 - ccl) * math.exp(-w / CLEAR_CALM_WIND))}
 
 
-def family_shift_sd(family: str, fc_min, cov: dict, c: dict) -> tuple:
+def lead_for(c: dict, lead_days: int) -> dict:
+    """Lead adjustment for a forecast issued `lead_days` days before the decision."""
+    by_day = c.get("lead_time_by_day") or {}
+    return by_day.get(str(lead_days)) or c.get("lead_time") or {}
+
+
+def family_shift_sd(family: str, fc_min, cov: dict, c: dict, lead_days: int = 1) -> tuple:
     """(shift, sd) for one family without any site offset; fc_min may be an array (one per member)."""
     fc_min = np.asarray(fc_min, dtype=float)
     z = {k: (cov[k] - c["covariate_mean"][k]) / c["covariate_sd"][k] for k in c.get("per_sd_of", {})}
@@ -68,7 +75,7 @@ def family_shift_sd(family: str, fc_min, cov: dict, c: dict) -> tuple:
              + sum(c["per_sd_of"][k] * z[k] for k in z))
     zs = {k: (cov[k] - c["covariate_mean"][k]) / c["covariate_sd"][k] for k in c.get("log_sd_per_sd_of", {})}
     sd = c["family_sd_c"][family] * math.exp(sum(c["log_sd_per_sd_of"][k] * zs[k] for k in zs))
-    lead = c.get("lead_time") or {}
+    lead = lead_for(c, lead_days)
     shift = shift + lead.get("mean_shift_c", {}).get(family, 0.0)
     sd = math.hypot(sd, lead.get("extra_sd_c", {}).get(family, 0.0))
     return shift, sd
@@ -106,8 +113,8 @@ def usable_field_offset(field: Optional[dict]) -> Optional[tuple]:
 
 
 def for_night(night: date, lat: float, lon: float, det: dict, members: Optional[dict] = None,
-              c: Optional[dict] = None, field_offset: Optional[tuple] = None) -> Correction:
-    """det / members: 16 h night windows. det has temperature_2m, dew_point_2m, cloud_cover, cloud_cover_low,
+              c: Optional[dict] = None, field_offset: Optional[tuple] = None, lead_days: int = 1) -> Correction:
+    """lead_days: 1 for tonight, 2 / 3 for the outlook nights. det / members: 16 h night windows. det has temperature_2m, dew_point_2m, cloud_cover, cloud_cover_low,
     wind_speed_10m (1-D); members has temperature_2m as (members, hours) and optionally "family", a list
     with "icon" / "gfs" per member row."""
     c = c or coefficients()
@@ -124,13 +131,13 @@ def for_night(night: date, lat: float, lon: float, det: dict, members: Optional[
     fc_det = float(np.nanmin(np.asarray(det["temperature_2m"], dtype=float)))
 
     if not in_season:                      # not fitted outside Nov-Feb: no shift, wide spread
-        _, sd = family_shift_sd("ifs", fc_det, {k: c["covariate_mean"][k] for k in cov}, c)
+        _, sd = family_shift_sd("ifs", fc_det, {k: c["covariate_mean"][k] for k in cov}, c, lead_days)
         wide = math.sqrt(sd ** 2 + tau2 + CANOPY_SD ** 2)
         n = None if members is None else len(members["temperature_2m"])
         return Correction(None, False, 0.0, wide, None if n is None else np.zeros(n),
                           None if n is None else wide, c["version"])
 
-    shift, sd = family_shift_sd("ifs", fc_det, cov, c)
+    shift, sd = family_shift_sd("ifs", fc_det, cov, c, lead_days)
     sigma = math.sqrt(sd ** 2 + site_var + CANOPY_SD ** 2)
 
     member_shift = member_sigma = None
@@ -139,13 +146,13 @@ def for_night(night: date, lat: float, lon: float, det: dict, members: Optional[
         fc_m = np.nanmin(t, axis=1)
         family = members.get("family")
         if family is not None and len(family) == len(fc_m) and set(family) <= set(c["family_offset_c"]):
-            parts = [family_shift_sd(f, fc, cov, c) for f, fc in zip(family, fc_m)]
+            parts = [family_shift_sd(f, fc, cov, c, lead_days) for f, fc in zip(family, fc_m)]
             member_shift = np.array([s for s, _ in parts]) + site_offset
             target2 = float(np.mean([sd ** 2 for _, sd in parts])) + site_var
         else:                              # family unknown: member-count-weighted mix of the two
             mix = c["ensemble_mix"]
             total = sum(mix.values())
-            mparts = {f: family_shift_sd(f, fc_m, cov, c) for f in mix}
+            mparts = {f: family_shift_sd(f, fc_m, cov, c, lead_days) for f in mix}
             member_shift = sum(mix[f] / total * mparts[f][0] for f in mix) + site_offset
             target2 = sum(mix[f] / total * mparts[f][1] ** 2 for f in mix) + site_var
         spread2 = float(np.var(fc_m + member_shift)) if len(fc_m) > 1 else 0.0

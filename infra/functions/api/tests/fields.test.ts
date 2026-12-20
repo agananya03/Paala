@@ -9,7 +9,7 @@ test("POST /fields validates and stores a field with flattened power window", as
   assert.equal(response.statusCode, 201);
   const body = JSON.parse(response.body);
   assert.match(body.fieldId, /^f_[A-Za-z0-9_-]{4,21}$/);
-  assert.equal(body.telegramLink, `https://t.me/PaalaAlertBot?start=${body.fieldId}`);
+  assert.ok(body.telegramLink.startsWith("https://t.me/PaalaAlertBot?start=" + body.fieldId + "_"));
 
   const stored = await deps.fields.getField(body.fieldId);
   assert.ok(stored);

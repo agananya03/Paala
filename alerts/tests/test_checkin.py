@@ -45,8 +45,9 @@ class FakeTable:
             raise ConditionalFailed()
         self.items[self._key(Item)] = copy.deepcopy(Item)
 
-    def scan(self, FilterExpression=None, ExclusiveStartKey=None):
-        return {"Items": [copy.deepcopy(i) for i in self.items.values() if "telegramChatId" in i]}
+    def scan(self, FilterExpression=None, ExclusiveStartKey=None, **kwargs):
+        reachable = lambda i: "telegramChatId" in i or i.get("callOptIn") is True  # noqa: E731
+        return {"Items": [copy.deepcopy(i) for i in self.items.values() if reachable(i)]}
 
     def query(self, IndexName, KeyConditionExpression, ExpressionAttributeValues):
         chat = ExpressionAttributeValues[":chat"]
@@ -249,3 +250,16 @@ def test_photo_without_open_checkin_is_ignored():
     fields, alerts, tr = FakeTable([field()], sort_key=None), FakeTable([open_item("frost")]), FakeTransport()
     resp = call(photo_event(), fields, alerts, tr)
     assert resp["statusCode"] == 200 and tr.calls == []
+
+
+def test_sender_calls_phone_only_farmers():
+    started = []
+    phone_only = {"fieldId": "f_phone01", "lang": "hi", "sowingDate": "2025-11-05",
+                  "phone": "+919876543210", "callOptIn": True}
+    deps = sender_deps([phone_only], should_ask=lambda f, lvl, n: True)
+    deps.start_call = started.append
+    deps.ssm = None  # no Telegram token needed when nobody is on Telegram
+    counts = checkin_send.run(deps)
+    assert counts["asked"] == 1 and deps.transport.calls == []
+    assert started == [{"action": "checkin_call", "fieldId": "f_phone01", "night": "2026-01-24"}]
+    assert deps.alerts_table.items[("f_phone01", "checkin#2026-01-24")]["channel"] == "call"

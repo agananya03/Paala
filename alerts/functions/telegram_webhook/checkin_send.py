@@ -1,9 +1,10 @@
 """Morning check-in sender Lambda (P4), scheduled at 08:00 IST.
 
-For every field linked to Telegram, decides (``checkin.should_ask``) whether to ask
+For every field linked to Telegram, or opted in to phone calls, decides (``checkin.should_ask``) whether to ask
 about last night, claims ``paala-alerts`` item ``checkin#<night>`` so a retry never
 asks twice, and sends the first question with tap-to-answer buttons.
-The webhook (``handler.py``) records the answers.
+The webhook (``handler.py``) records the answers. Fields without Telegram but with
+``callOptIn`` get the same questions as a phone call (Voice Lambda, Twilio key presses).
 """
 import logging
 import os
@@ -27,6 +28,7 @@ class SendDeps:
     transport: checkin.Transport | None = None
     clock: Callable[[], datetime] | None = None
     should_ask: Callable[[dict, str | None, str], bool] | None = None
+    start_call: Callable[[dict], Any] | None = None
 
 
 def _table(env_name: str):
@@ -44,9 +46,25 @@ def _token(ssm: Any) -> str | None:
         return None
 
 
+def start_call(event: dict) -> None:
+    import json
+
+    import boto3
+
+    boto3.client("lambda").invoke(
+        FunctionName=os.environ["VOICE_FUNCTION"], InvocationType="Event", Payload=json.dumps(event).encode("utf-8")
+    )
+
+
+def by_call(field: dict) -> bool:
+    """Asked by phone call: opted in with a number and not linked to Telegram (Telegram wins)."""
+    return field.get("telegramChatId") in (None, "") and field.get("callOptIn") is True and bool(field.get("phone"))
+
+
 def linked_fields(table: Any) -> list[dict]:
-    """All fields with a Telegram chat id (paginated scan)."""
-    items, kwargs = [], {"FilterExpression": "attribute_exists(telegramChatId)"}
+    """All fields reachable for a check-in: Telegram chat id, or phone calls (paginated scan)."""
+    items, kwargs = [], {"FilterExpression": "attribute_exists(telegramChatId) OR callOptIn = :t",
+                         "ExpressionAttributeValues": {":t": True}}
     while True:
         page = table.scan(**kwargs)
         items.extend(page.get("Items", []))
@@ -88,9 +106,11 @@ def run(deps: SendDeps | None = None) -> dict:
     if not fields:
         return counts
 
-    token = _token(deps.ssm or __import__("boto3").client("ssm"))
-    if not token:
-        raise RuntimeError("Telegram bot token unavailable")
+    token = None
+    if any(not by_call(f) for f in fields):
+        token = _token(deps.ssm or __import__("boto3").client("ssm"))
+        if not token:
+            raise RuntimeError("Telegram bot token unavailable")
 
     for field in fields:
         field_id = field.get("fieldId")
@@ -102,6 +122,12 @@ def run(deps: SendDeps | None = None) -> dict:
             item = checkin.new_item(field, night, level, now)
             if not _claim(alerts_table, item):
                 counts["duplicate"] += 1
+                continue
+            if by_call(field):
+                item["channel"] = "call"
+                alerts_table.put_item(Item=item)
+                (deps.start_call or start_call)({"action": "checkin_call", "fieldId": field_id, "night": night})
+                counts["asked"] += 1
                 continue
             text, keyboard = checkin.first_message(field, night, alerted=level is not None)
             sent = checkin.call_api(

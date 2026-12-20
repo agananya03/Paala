@@ -32,5 +32,15 @@ def lambda_handler(event, context):
     if mode == "live":
         item["ttl"] = int(time.time()) + LIVE_TTL_SECONDS
 
-    _table.put_item(Item=item)
+    if mode == "replay":
+        # Preserve the owner recorded by the API before Step Functions started.
+        attrs = {k: v for k, v in item.items() if k not in ("fieldId", "runKey")}
+        _table.update_item(
+            Key={"fieldId": item["fieldId"], "runKey": item["runKey"]},
+            UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in attrs),
+            ExpressionAttributeNames={f"#{k}": k for k in attrs},
+            ExpressionAttributeValues={f":{k}": v for k, v in attrs.items()},
+        )
+    else:
+        _table.put_item(Item=item)
     return {"ok": True, "fieldId": item["fieldId"], "runKey": item["runKey"], "runId": item["runId"]}

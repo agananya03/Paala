@@ -46,7 +46,7 @@ test("POST /replay ad-hoc builds exact ASL start input and RUNNING item", async 
 test("POST /replay existing field uses stored field and optional powerWindow override", async () => {
   const deps = makeDeps();
   await deps.fields.putField({
-    fieldId: "f_7Kx2ab",
+    fieldId: "f_7Kx2ab", ownerId: "owner-a",
     name: "Rameshwar's field",
     lat: 27.99,
     lon: 74.95,

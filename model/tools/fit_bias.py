@@ -27,7 +27,8 @@ hour ~06:00 next morning. Day-ahead forecasts (previous-runs API, the run issued
 *_d1_* in the pairs CSV) measure what that costs: the chosen day-0 model, trained only on earlier winters,
 is applied to day-ahead inputs and a mean shift and an extra spread (in quadrature) are fitted per family
 by maximum likelihood (fit_lead). Validated cross-fitted over calendar-week folds, and on Fatehpur's
-2025-26 mornings at the same lead.
+2025-26 mornings at the same lead. The same is done with forecasts 2 and 3 days old (*_d2_*, *_d3_*) for
+the soil-preparation outlook on the next two nights (lead_time_by_day).
 
 Usage (stdlib + numpy):
   python model/tools/fit_bias.py --cache <download cache dir>
@@ -58,10 +59,21 @@ HALF_LIFE_WINTERS = 2.0
 MODELS = ("B0", "B1", "M1", "M2", "M3", "M3w")
 FITTED = ("M1", "M2", "M3", "M3w")
 LADDER = ("M1", "M2", "M3")
-RUNTIME_VERSION = "2.1.0"              # model/paala_model/correction_v2.json; bump when refitted
-D1_FC_COL = {"ifs": "fc_d1_tmin_c", "gfs": "fc_gfs_d1_tmin_c", "icon": "fc_icon_d1_tmin_c"}
-D1_COV = {"fc_wind_night_ms": "fc_d1_wind_night_ms", "fc_cc_night_pct": "fc_d1_cc_night_pct",
-          "fc_cclow_night_pct": "fc_d1_cclow_night_pct", "fc_dpd_night_c": "fc_d1_dpd_night_c"}
+RUNTIME_VERSION = "2.2.0"              # model/paala_model/correction_v2.json; bump when refitted
+LEAD_DAYS = (1, 2, 3)                  # 1 = tonight at the 16:30 decision; 2, 3 = outlook nights (soil prep)
+
+
+def lead_fc_col(k: int) -> dict:
+    return {"ifs": f"fc_d{k}_tmin_c", "gfs": f"fc_gfs_d{k}_tmin_c", "icon": f"fc_icon_d{k}_tmin_c"}
+
+
+def lead_cov(k: int) -> dict:
+    return {c: c.replace("fc_", f"fc_d{k}_", 1) for c in
+            ("fc_wind_night_ms", "fc_cc_night_pct", "fc_cclow_night_pct", "fc_dpd_night_c")}
+
+
+D1_FC_COL = lead_fc_col(1)
+D1_COV = lead_cov(1)
 MIN_LEAD_ROWS = 300                    # fewer day-ahead rows for a family -> no lead adjustment for it
 LEAD_FOLDS = 5                         # cross-fitting folds over calendar weeks
 EXTRA_SD_GRID = np.linspace(0.0, 5.0, 501)
@@ -136,16 +148,17 @@ class Data:
 
 
 def rows_to_data(rows: list[dict], stations: list[str], region: dict, fc_col: dict = FC_COL,
-                 day_ahead: bool = False) -> Data:
-    """day_ahead: each night covariate from the day-ahead IFS run where it has one, else the day-0 value
-    (ecmwf_ifs025 has no low cloud at all, and no dew point before winter 2024-25); fc_col picks the
-    forecast columns."""
+                 day_ahead: int = 0) -> Data:
+    """day_ahead = K > 0: each night covariate from the K-day-old IFS run where it has one, else the day-0
+    value (ecmwf_ifs025 has no low cloud at all, and no dew point before winter 2024-25); fc_col picks the
+    forecast columns. True means K = 1."""
+    cov = lead_cov(int(day_ahead)) if day_ahead else D1_COV
     cols = {k: [] for k in ("y", "fc", "fam", "st", "winter", "block", "night", "x")}
     sidx = {s: i for i, s in enumerate(stations)}
     for r in rows:
         n = date.fromisoformat(r["night"])
         w = winter_of(n)
-        keys = tuple(D1_COV[k] if day_ahead and r.get(D1_COV[k]) not in (None, "") else k for k in D1_COV)
+        keys = tuple(cov[k] if day_ahead and r.get(cov[k]) not in (None, "") else k for k in cov)
         wind, cc, ccl, dpd = (float(r[k]) for k in keys)
         cc, ccl = cc / 100.0, ccl / 100.0
         x = [wind, cc, ccl, dpd, float(clear_calm(wind, cc, ccl))]
@@ -586,8 +599,35 @@ def describe_fit(m: Fit) -> dict:
     return out
 
 
+def lead_dict(lead: Lead) -> dict:
+    return {"mean_shift_c": dict(zip(FAMILIES, map(float, lead.delta))),
+            "extra_sd_c": dict(zip(FAMILIES, map(float, lead.extra))),
+            "rows": dict(zip(FAMILIES, map(int, lead.n)))}
+
+
+def require_outlook_data(leads: dict) -> None:
+    """Keep a partial refit from silently replacing the shipped three-night calibration."""
+    missing = [f"day {k} {family}" for k in LEAD_DAYS for i, family in enumerate(FAMILIES)
+               if k not in leads or leads[k].n[i] < MIN_LEAD_ROWS]
+    if missing:
+        raise ValueError("Insufficient forecast pairs for " + ", ".join(missing)
+                         + ". Rebuild the station CSV with build_station_pairs.py before exporting.")
+
+
+def monotone_leads(leads: dict) -> dict:
+    """Runtime spread never shrinks with lead time: extra sd at day K is at least day K-1's (per family).
+    A fitted dip is sampling noise (older forecasts cannot be sharper); shifts are kept as fitted."""
+    out, prev = {}, None
+    for k in sorted(leads):
+        d = lead_dict(leads[k])
+        if prev is not None:
+            d["extra_sd_c"] = {f: max(v, prev["extra_sd_c"][f]) for f, v in d["extra_sd_c"].items()}
+        out[str(k)] = prev = d
+    return out
+
+
 def export_runtime(m: Fit, offset: float, offset_sd: float, sha: str, n_mornings: int,
-                   lead: Lead | None = None) -> dict:
+                   lead: Lead | None = None, leads: dict | None = None) -> dict:
     """Coefficients the live model needs (model/paala_model/correction.py reads this file)."""
     desc = describe_fit(m)
     return {"version": RUNTIME_VERSION, "model": m.kind, "fitted": date.today().isoformat(),
@@ -603,9 +643,12 @@ def export_runtime(m: Fit, offset: float, offset_sd: float, sha: str, n_mornings
             "lead_time": None if lead is None else {
                 "basis": "day-ahead forecasts (previous-runs API, run issued ~24 h earlier), day-0 model trained "
                          "on earlier winters; see the report, section Lead time",
-                "mean_shift_c": dict(zip(FAMILIES, map(float, lead.delta))),
-                "extra_sd_c": dict(zip(FAMILIES, map(float, lead.extra))),
-                "rows": dict(zip(FAMILIES, map(int, lead.n)))},
+                **lead_dict(lead)},
+            "lead_time_by_day": None if not leads else {
+                "basis": "forecasts issued ~K x 24 h earlier (previous-runs API, K = 1, 2, 3) against the day-0 "
+                         "model; K = 1 is tonight at the 16:30 decision, K = 2, 3 the next two nights (soil-"
+                         "preparation outlook). extra_sd_c never decreases with K (monotone_leads).",
+                **monotone_leads(leads)},
             "sites": [{**FATEHPUR, "offset_c": offset, "offset_sd_c": offset_sd,
                        "source": f"{n_mornings} IMD/press mornings, winter 2025-26 (reported because cold)"}]}
 
@@ -650,6 +693,19 @@ def main(argv=None) -> int:
                    if any(r.get(c) not in (None, "") for c in D1_FC_COL.values()))
     n_rows_d1 = sum(any(r.get(c) not in (None, "") for c in D1_FC_COL.values()) for r in rows)
     print(f"lead: {len(l_d)} day-ahead rows; delta {np.round(lead.delta, 2)}, extra sd {np.round(lead.extra, 2)}")
+    leads, lead_eval = {1: lead}, {1: (l_d, l_mu0, l_sig0, l_mu1, l_sig1)}
+    for k in LEAD_DAYS[1:]:
+        dk_all = rows_to_data(rows, stations, region, lead_fc_col(k), day_ahead=k)
+        if not len(dk_all):
+            print(f"lead day {k}: no rows (pairs CSV built without *_d{k}_* columns?)")
+            continue
+        k_d, k_mu0, k_sig0 = day_ahead_predictions(d, dk_all, chosen)
+        k_mu1, k_sig1 = lead_crossfit(k_d, k_mu0, k_sig0)
+        leads[k] = fit_lead(k_d.y - k_mu0, k_sig0, k_d.fam)
+        lead_eval[k] = (k_d, k_mu0, k_sig0, k_mu1, k_sig1)
+        print(f"lead day {k}: {len(k_d)} rows; delta {np.round(leads[k].delta, 2)}, "
+              f"extra sd {np.round(leads[k].extra, 2)}")
+    require_outlook_data(leads)
     q_rows = [r for r in rows if r.get("fc_ifs025_tmin_c") not in (None, "")]
     q25 = day_ahead_predictions(d, rows_to_data(q_rows, stations, region, {"ifs": "fc_ifs025_tmin_c"}), chosen)
     qdf = day_ahead_predictions(d, rows_to_data(q_rows, stations, region, {"ifs": FC_COL["ifs"]}), chosen)
@@ -790,6 +846,34 @@ def main(argv=None) -> int:
           f"{_f(float(gap.mean()), 2, True)} °C, sd {_f(float(gap.std()))} °C; CRPS of {chosen} "
           f"{_f(qa['crps'], 3)} on ecmwf_ifs025 vs {_f(qb['crps'], 3)} on the default. Any extra error of the proxy "
           "is counted as lead-time error, so the IFS adjustment errs wide, not narrow.", ""]
+    L += ["## 3c. Longer leads: the next two nights (soil-preparation outlook)", "",
+          "FAO advises wetting dry soil a day or two before a frost night so it can drain (Frost Protection, "
+          "2005, ch. 6), so Paala looks two nights ahead. The forecast for those nights is 2 and 3 days old at "
+          "the 16:30 decision. Same method as 3b: the day-0 model on K-day-old inputs, adjustment fitted per "
+          "family and cross-fitted over calendar weeks. Day 1 repeated for comparison.", "",
+          "| lead (days) | Family | rows | mean shift, °C | extra sd, °C | cross-fitted: CRPS / 90 % covers / "
+          "P(≤4) vs observed | predicted ≤ 6 °C: n / P(≤4) vs observed |", "|---|---|---|---|---|---|---|"]
+    for k, (k_d, k_mu0, k_sig0, k_mu1, k_sig1) in lead_eval.items():
+        for f, fam in enumerate(FAMILIES):
+            sel = k_d.fam == f
+            if sel.sum() < 20:
+                continue
+            a1 = scores(k_d.y[sel], k_mu1[sel], k_sig1[sel])
+            q = float(np.mean(norm_cdf((4.0 - k_mu1[sel]) / k_sig1[sel])))
+            cold = sel & (k_mu0 <= 6.0)
+            qc = float(np.mean(norm_cdf((4.0 - k_mu1[cold]) / k_sig1[cold]))) if cold.any() else float("nan")
+            L.append(f"| {k} | {FAMILY_LABEL[fam]} | {int(sel.sum())} | {_f(leads[k].delta[f], 2, True)} | "
+                     f"{_f(leads[k].extra[f])} | {_f(a1['crps'], 3)} / {_f(a1['cover90'] * 100, 0)} % / {_f(q)} vs "
+                     f"{_f(float(np.mean(k_d.y[sel] <= 4.0)))} | {int(cold.sum())} / {_f(qc)} vs "
+                     f"{_f(float(np.mean(k_d.y[cold] <= 4.0))) if cold.any() else '–'} |")
+    L += ["", "Shipped (correction_v2.json, lead_time_by_day): the fitted values, with the extra sd made "
+          "non-decreasing with lead per family, since an older forecast cannot be sharper:", "",
+          "| lead (days) | " + " | ".join(f"{FAMILY_LABEL[f]} shift / extra sd" for f in FAMILIES) + " |",
+          "|---|" + "---|" * len(FAMILIES)]
+    for k, dd in monotone_leads(leads).items():
+        L.append(f"| {k} | " + " | ".join(f"{_f(dd['mean_shift_c'][f], 2, True)} / {_f(dd['extra_sd_c'][f])}"
+                                          for f in FAMILIES) + " |")
+    L += [""]
     L += ["## 4. Benchmark: Paala_Frost_v5 random forest (same CSV, IFS rows)", "",
           "v5 numbers are copied from its metrics.json (not re-run). Same test rows: IFS, winter 2024-25.", "",
           "| Test | model | MAE | cold MAE | 90 % covers | cold covers |", "|---|---|---|---|---|---|"]
@@ -855,11 +939,10 @@ def main(argv=None) -> int:
                                    if final[chosen].known[i]},
               "fatehpur_offset_c": {"estimate": fat_off, "sd": fat_sd, "mornings": n_morn,
                                     "leave_one_spell_out_mean": float(np.mean(off))}}
-    params["lead_time"] = {"mean_shift_c": dict(zip(FAMILIES, map(float, lead.delta))),
-                           "extra_sd_c": dict(zip(FAMILIES, map(float, lead.extra))),
-                           "rows": dict(zip(FAMILIES, map(int, lead.n)))}
+    params["lead_time"] = lead_dict(lead)
+    params["lead_time_by_day"] = {str(k): lead_dict(v) for k, v in leads.items()}
     a.params.write_text(json.dumps(params, indent=2) + "\n", encoding="utf-8")
-    a.runtime.write_text(json.dumps(export_runtime(final[chosen], fat_off, fat_sd, sha, n_morn, lead), indent=2) + "\n",
+    a.runtime.write_text(json.dumps(export_runtime(final[chosen], fat_off, fat_sd, sha, n_morn, lead, leads), indent=2) + "\n",
                          encoding="utf-8")
     print(f"report -> {a.report}\nparams -> {a.params}\nruntime -> {a.runtime}")
     return 0

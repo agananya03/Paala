@@ -57,6 +57,13 @@ NIGHT_HOURS = 16
 LATEST_START_CAP_HOUR = 22  # never advise starting irrigation later than 22:00
 ONSET_LEAD_HOURS = 4        # start at least 4 h before frost onset (rule of thumb, see docs/model.md)
 
+# soil-preparation outlook: the nights after tonight looked at (1 = tomorrow night). FAO, Frost Protection
+# (2005) ch. 6: wet dry soil "a day or two early" before a frost night so it drains; moist (not saturated)
+# soil stores and conducts more of the day's heat. The forecasts for these nights are 2 and 3 days old at
+# the 16:30 decision, and correction.py widens the spread for that (lead_time_by_day).
+OUTLOOK_NIGHTS = (1, 2)
+PREPARE_LEVELS = ("MEDIUM", "HIGH")    # an outlook night at these levels triggers PREPARE_SOIL
+
 # staleness
 STALE_AFTER_HOURS = 6
 MAX_NULLS_OVERNIGHT = 3

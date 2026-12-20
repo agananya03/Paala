@@ -70,6 +70,10 @@ def main(argv=None) -> int:
     fixture = Path(a.fixture) if a.fixture else DEFAULT_FIXTURES[a.mode]
     field = {k: from_dynamo(v) for k, v in json.loads(FIELD_EVENT.read_text(encoding="utf-8")).items()}
 
+    judge_replay = a.mode == "replay" and not a.fixture
+    if judge_replay:
+        field = json.loads((REPO / "fixtures/field_replay_2026-01-24.json").read_text(encoding="utf-8"))
+
     # 1. Ingest in fixture mode (same code path as INGEST_FIXTURE=1 in Lambda, but local file)
     os.environ["INGEST_FIXTURE"] = "1"
     os.environ["FIXTURE_PATH"] = str(fixture)
@@ -93,14 +97,24 @@ def main(argv=None) -> int:
     for e in errors:
         print(f"SCHEMA ERROR at /{'/'.join(map(str, e.path))}: {e.message}", file=sys.stderr)
 
+    if judge_replay:
+        expected = json.loads((REPO / "alerts/functions/notify/chat_demo.json").read_text(encoding="utf-8"))
+        for key in ("stage", "summary", "facts", "action"):
+            if model_out.get(key) != expected[key]:
+                print(f"Replay mismatch in {key}", file=sys.stderr)
+                return 1
+        print("Public chat replay matches the pipeline")
+
     # 4. What ShouldAlert would see
     level, stale = model_out["summary"]["level"], model_out["stale"]
-    alert = a.mode == "live" and level in ("MEDIUM", "HIGH") and stale is False
+    prepare = ((model_out.get("outlook") or {}).get("prepare") or {}).get("type")
+    alert = a.mode == "live" and stale is False and (level in ("MEDIUM", "HIGH") or prepare == "PREPARE_SOIL")
     print(f"fixture     : {fixture.relative_to(REPO)}")
     print(f"night       : {model_out['night']}  (stage {model_out['stage']['name']})")
     print(f"level       : {level}")
     print(f"stale       : {stale}")
     print(f"action.type : {model_out['action']['type']}")
+    print(f"prepare     : {prepare or '-'}")
     print(f"ShouldAlert : {'Notify' if alert else 'NoAlert'}")
     print(f"schema      : {'OK' if not errors else f'{len(errors)} error(s)'}")
     return 1 if errors else 0

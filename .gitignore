@@ -1,3 +1,4 @@
 .aws-sam/
 .paala-data/
+infra/functions/api/node_modules/
 __pycache__/

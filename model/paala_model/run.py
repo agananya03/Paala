@@ -7,17 +7,17 @@ import argparse
 import json
 import math
 import sys
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import Optional
 
 import numpy as np
 
 from . import correction
-from .action import decide_action, reason_codes
+from .action import decide_action, decide_prepare, reason_codes
 from .canopy import canopy_temp, delta_t, frost_prob
-from .config import (DEFAULT, IST, MAX_NULLS_OVERNIGHT, NIGHT_HOURS, NIGHT_START_HOUR, SIGMA_MEMBER,
-                     STALE_AFTER_HOURS, Params)
+from .config import (DEFAULT, IST, MAX_NULLS_OVERNIGHT, NIGHT_HOURS, NIGHT_START_HOUR, OUTLOOK_NIGHTS,
+                     SIGMA_MEMBER, STALE_AFTER_HOURS, Params)
 from .risk import Summary, assess
 from .stage import crop_stage
 
@@ -111,12 +111,19 @@ def format_facts(summary: Summary, action: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------
-def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[datetime] = None) -> dict:
-    issued = (now or datetime.now(IST)).astimezone(IST).replace(microsecond=0)
-    fetched = datetime.fromisoformat(ingest["fetchedAt"])
-    night = night_of(ingest)
-    times = night_times(night)
+@dataclass(frozen=True)
+class NightInputs:
+    w: dict                # deterministic 16 h windows, REQUIRED names
+    p: Params              # params used (correction applied unless given explicitly)
+    dT: np.ndarray
+    tcan: np.ndarray
+    p_hour: np.ndarray
 
+
+def night_inputs(ingest: dict, field: dict, night: date, times: list, p: Optional[Params],
+                 lead_days: int = 1) -> NightInputs:
+    """Correction, canopy temperature and hourly frost probability for one night of the ingest.
+    lead_days: how old the forecast for this night is at the 16:30 decision (1 tonight, 2 / 3 outlook)."""
     h = ingest["hourly"]
     index = {t: i for i, t in enumerate(h["time"])}
     w = {k: _window(h[k], index, times) for k in REQUIRED}
@@ -131,12 +138,12 @@ def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[dat
         if ens.get("family"):
             m["family"] = list(ens["family"])
 
-    # no explicit params -> the fitted v2 correction for this night, place and forecast family
+    # no explicit params -> the fitted v2 correction for this night, place, forecast family and lead
     # (correction.py); explicit params are used as given, one bias and sigma for every member
     corr = None
     if p is None:
         corr = correction.for_night(night, float(ingest["lat"]), float(ingest["lon"]), w, m,
-                                    field_offset=correction.usable_field_offset(field))
+                                    field_offset=correction.usable_field_offset(field), lead_days=lead_days)
         p = replace(DEFAULT, bias=round(corr.shift, 2), sigma=round(corr.sigma, 2), version=corr.version)
 
     dT = delta_t(w["temperature_2m"], w["dew_point_2m"], w["cloud_cover"], w["cloud_cover_low"],
@@ -151,6 +158,57 @@ def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[dat
         p_hour = frost_prob(tcan_m, SIGMA_MEMBER if corr is None else corr.member_sigma)
     else:
         p_hour = frost_prob(tcan, p.sigma)
+    return NightInputs(w, p, dT, tcan, p_hour)
+
+
+def covers(ingest: dict, times: list) -> bool:
+    """The ingest has every REQUIRED array for these hours, with at most MAX_NULLS_OVERNIGHT gaps each."""
+    h = ingest["hourly"]
+    index = {t: i for i, t in enumerate(h["time"])}
+    return all(int(np.isnan(_window(h[k], index, times)).sum()) <= MAX_NULLS_OVERNIGHT for k in REQUIRED)
+
+
+def build_outlook(ingest: dict, field: dict, night: date, stage, action: dict, stale: bool,
+                  explicit: Optional[Params] = None) -> dict:
+    """The next OUTLOOK_NIGHTS nights, each through the same pipeline as tonight with the error of a 2- or
+    3-day-old forecast, plus the soil-preparation decision. A night the ingest does not fully cover (an
+    older 36 h ingest, gaps) is left out. Tonight's crop stage is used: it moves little in two days."""
+    nights = []
+    if not stale:
+        for k in OUTLOOK_NIGHTS:
+            later = night + timedelta(days=k)
+            times = night_times(later)
+            if not covers(ingest, times):
+                continue
+            n = night_inputs(ingest, field, later, times, explicit, lead_days=k + 1)
+            s = assess({"time": times, "tCanopy": n.tcan, "pFrost": n.p_hour}, stage, n.p)
+            nights.append({"night": later.isoformat(), "leadDays": k + 1, "minCanopy": s.minCanopy,
+                           "coldestHour": s.coldestHour, "pFrostNight": s.pFrostNight, "risk": s.risk,
+                           "level": s.level})
+    return {"nights": nights, "prepare": decide_prepare(action["type"], nights, night)}
+
+
+def outlook_facts(outlook: Optional[dict]) -> dict:
+    """Display strings for the soil-preparation advice (dates DD/MM, chance in percent); empty when none."""
+    if not outlook or outlook["prepare"]["type"] != "PREPARE_SOIL":
+        return {}
+    pr = outlook["prepare"]
+    target = next(n for n in outlook["nights"] if n["night"] == pr["forNight"])
+    dm = lambda iso: f"{iso[8:10]}/{iso[5:7]}"
+    return {"prepareFor": dm(pr["forNight"]), "prepareBy": dm(pr["byDate"]),
+            "preparePFrostPct": str(math.floor(target["pFrostNight"] * 100 + 0.5))}
+
+
+# ---------------------------------------------------------------------------------------------------
+def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[datetime] = None) -> dict:
+    issued = (now or datetime.now(IST)).astimezone(IST).replace(microsecond=0)
+    p_explicit = p
+    fetched = datetime.fromisoformat(ingest["fetchedAt"])
+    night = night_of(ingest)
+    times = night_times(night)
+
+    n = night_inputs(ingest, field, night, times, p, lead_days=1)
+    w, p, dT, tcan, p_hour = n.w, n.p, n.dT, n.tcan, n.p_hour
 
     stale = is_stale(fetched, issued, w)
     sowing = date.fromisoformat(field["sowingDate"])
@@ -169,6 +227,8 @@ def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[dat
     decided_at = datetime.combine(night, time(17)) if ingest["mode"] == "replay" else issued
     power = (time.fromisoformat(field["powerStart"]), time.fromisoformat(field["powerEnd"]))
     action = decide_action(summary, power, decided_at, night, reasons).to_dict()
+    outlook = None if ingest["mode"] == "replay" else build_outlook(ingest, field, night, stage, action, stale,
+                                                                     explicit=p_explicit)
 
     run_id = field.get("runId") or f"r_{issued:%Y%m%dT%H%M}_{field['fieldId']}"
     return {
@@ -184,9 +244,10 @@ def run(ingest: dict, field: dict, p: Optional[Params] = None, now: Optional[dat
                     "tCanopy": _r(tcan[k]), "pFrost": _r(p_hour[k], 2)} for k, t in enumerate(times)],
         "summary": summary.to_dict(),
         "action": action,
-        "facts": format_facts(summary, action),
+        "facts": {**format_facts(summary, action), **outlook_facts(outlook)},
         "observed": ingest.get("observed"),
         "params": p.to_dict(),
+        **({} if outlook is None else {"outlook": outlook}),
     }
 
 

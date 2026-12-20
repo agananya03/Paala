@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 308" font-family="sans-serif">
+<rect width="760" height="308" rx="16" fill="#102d2c"/>
+<text x="28" y="40" font-size="22" fill="white">Day-ahead temperature error · lower is better</text>
+<g font-size="16" fill="#fff"><text x="28" y="70" fill="#b0bacf">Raw forecast</text>
+<text x="168" y="70" fill="#bff584">Paala correction</text>
+<text x="28" y="113" font-weight="bold">IFS</text><text x="28" y="135" font-size="14">2,412 nights</text>
+<rect x="168" y="95" height="16" rx="4" width="192.0" fill="#b0bacf"/><text x="372.0" y="109">1.54 °C</text>
+<rect x="168" y="119" height="16" rx="4" width="174.9" fill="#bff584"/><text x="354.9" y="133">1.40 °C</text>
+<text x="28" y="183" font-weight="bold">GFS</text><text x="28" y="205" font-size="14">5,934 nights</text>
+<rect x="168" y="165" height="16" rx="4" width="435.0" fill="#b0bacf"/><text x="615.0" y="179">3.49 °C</text>
+<rect x="168" y="189" height="16" rx="4" width="192.7" fill="#bff584"/><text x="372.7" y="203">1.55 °C</text>
+<text x="28" y="253" font-weight="bold">ICON</text><text x="28" y="275" font-size="14">2,680 nights</text>
+<rect x="168" y="235" height="16" rx="4" width="207.2" fill="#b0bacf"/><text x="387.2" y="249">1.66 °C</text>
+<rect x="168" y="259" height="16" rx="4" width="186.0" fill="#bff584"/><text x="366.0" y="273">1.49 °C</text>
+</g></svg>

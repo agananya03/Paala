@@ -19,6 +19,7 @@ export interface ApiResponse {
 }
 
 export interface ParsedRequest {
+  ownerId: string;
   routeKey: string;
   method: string;
   path: string;
@@ -33,6 +34,7 @@ export interface ApiGatewayV2Event {
   body?: string | null;
   isBase64Encoded?: boolean;
   requestContext?: {
+    authorizer?: { jwt?: { claims?: Record<string, unknown> } };
     http?: { method?: string; path?: string };
   };
   headers?: Record<string, string> | null;
@@ -41,7 +43,7 @@ export interface ApiGatewayV2Event {
 export function jsonResponse(statusCode: number, body: unknown): ApiResponse {
   return {
     statusCode,
-    headers: { "Content-Type": "application/json; charset=utf-8" },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
     body: JSON.stringify(body),
   };
 }
@@ -75,6 +77,9 @@ export function parseBody(raw: unknown, isBase64Encoded?: boolean): unknown {
   }
 }
 
+/** Routes API Gateway serves without the Farmer authorizer (template.yaml). */
+export const PUBLIC_ROUTES = new Set(["GET /health", "POST /public/replay", "GET /public/runs/{runId}", "POST /public/chat"]);
+
 export function parseApiEvent(event: ApiGatewayV2Event): ParsedRequest {
   if (!event || typeof event !== "object") {
     throw new HttpError(400, "invalid_event", "invalid API event");
@@ -84,5 +89,11 @@ export function parseApiEvent(event: ApiGatewayV2Event): ParsedRequest {
   const routeKey = event.routeKey || (method && path ? `${method} ${path}` : "");
   const pathParams = event.pathParameters || {};
   const body = parseBody(event.body, event.isBase64Encoded);
-  return { routeKey, method, path, pathParams, body };
+  // API Gateway validates issuer, audience, signature and expiry before invoking Lambda.
+  const claims = event.requestContext?.authorizer?.jwt?.claims;
+  const ownerId = claims?.token_use === "access" && typeof claims.sub === "string" ? claims.sub : "";
+  if (!ownerId && !PUBLIC_ROUTES.has(routeKey)) {
+    throw new HttpError(401, "unauthorized", "Sign in to Paala");
+  }
+  return { routeKey, method, path, pathParams, body, ownerId };
 }

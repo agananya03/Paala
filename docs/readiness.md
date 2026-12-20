@@ -2,7 +2,9 @@
 
 ## Deployment audit, 20 December 2026
 
-The local frontend uses mocks and its configured localhost API was unreachable.
+The local frontend uses samples only in tests. With no API URL, the development
+chat uses the January replay and guide. The public development forecast needs
+Open-Meteo connectivity. Neither route verifies the deployed backend.
 The local AWS SDK found no credentials or profiles. The deployed configuration,
 field-level execution outcomes and message delivery remain unverified.
 
@@ -10,9 +12,10 @@ The following findings apply to the working tree, which includes changes under d
 
 * The SAM template disables the three-hour refresh, 16:30 IST prediction and 08:00 IST check-in.
   A deployment using those defaults will not collect new forecasts automatically.
-* The API template permits all CORS origins. The inspected field routes do not enforce
-  ownership before reading or updating contact details or requesting a call. Verify access
-  controls with separate test accounts before onboarding real farmers.
+* The updated template limits CORS to WebOrigin and requires Cognito on every account route.
+  The API checks ownership using the access token subject verified by API Gateway.
+  Two-account tests pass locally. Check registration, password recovery, cross-account
+  rejection and sign-out with two deployed test accounts before onboarding farmers.
 * The pipeline drops the original ingest before persistence. Live model outputs have a
   14-day TTL. Morning replies live separately in the alerts table. The existing
   `model/tools/checkin_feedback.py` joins exported replies to runs by field and night.

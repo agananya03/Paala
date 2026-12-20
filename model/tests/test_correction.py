@@ -98,15 +98,20 @@ def test_canopy_temp_takes_one_bias_per_member():
     assert np.allclose(out[:, 0], [(1 - a) * 1.0, (1 - a) * 1.0])        # daytime: no radiative term
 
 
-def test_lead_time_adds_its_shift_and_widens_in_quadrature():
+@pytest.mark.parametrize("day", [1, 2, 3])
+def test_lead_time_adds_its_shift_and_widens_in_quadrature(day):
     c = cr.coefficients()
     cov = {k: c["covariate_mean"][k] for k in c["covariate_mean"]}
-    no_lead = {**c, "lead_time": None}
+    no_lead = {**c, "lead_time": None, "lead_time_by_day": None}
+    expected = c["lead_time_by_day"][str(day)]
+    if day == 1:
+        for key in ("mean_shift_c", "extra_sd_c"):
+            assert expected[key] == c["lead_time"][key]
     for fam in ("ifs", "gfs", "icon"):
-        s1, sd1 = cr.family_shift_sd(fam, 3.0, cov, c)
+        s1, sd1 = cr.family_shift_sd(fam, 3.0, cov, c, lead_days=day)
         s0, sd0 = cr.family_shift_sd(fam, 3.0, cov, no_lead)
-        assert s1 - s0 == pytest.approx(c["lead_time"]["mean_shift_c"][fam])
-        assert sd1 ** 2 - sd0 ** 2 == pytest.approx(c["lead_time"]["extra_sd_c"][fam] ** 2)
+        assert s1 - s0 == pytest.approx(expected["mean_shift_c"][fam])
+        assert sd1 ** 2 - sd0 ** 2 == pytest.approx(expected["extra_sd_c"][fam] ** 2)
 
 
 def test_tagged_members_get_their_own_system_correction():
