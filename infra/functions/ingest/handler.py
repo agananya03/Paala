@@ -2,8 +2,11 @@
 output (contracts/ingest_output.schema.json). Standard library only (boto3 for fixture mode comes with
 the Lambda runtime).
 
-live    36 h from 17:00 of `night`, deterministic forecast + 71-member ensemble. Starting at 17:00
-        (not "now") keeps the whole night in the data even for runs after midnight.
+live    65 h from 17:00 of `night` (tonight and the next two nights, for the soil-preparation outlook),
+        deterministic forecast + 71-member ensemble (tagged icon / gfs).
+        Starting at 17:00 (not "now") keeps the whole night in the data even for runs after midnight.
+both    daily Tmax/Tmin from the field's sowing date to the night (forecast archive) for growing degree
+        days; best effort: if it fails the run goes on with daily = null and the model uses DAS.
 replay  historical forecast ("as issued") for 17:00 `night` -> 09:00 next day; ensemble null;
         observed = ERA5 (models=era5, so the label is true) minimum over 18:00 -> 09:00.
 fixture env INGEST_FIXTURE=1: return a saved ingest output instead of calling Open-Meteo, from
@@ -17,7 +20,7 @@ from datetime import date, datetime, time, timedelta, timezone
 import openmeteo as om
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
-LIVE_HOURS = 36
+LIVE_HOURS = 65            # 17:00 night -> 09:00 three mornings later: tonight + 2 outlook nights (18:00-09:00)
 REPLAY_HOURS = 17          # 17:00 -> 09:00
 NIGHT_START = time(17)
 
@@ -61,7 +64,8 @@ def ingest_live(field: dict, night: date, now: datetime) -> dict:
     return {**envelope(field, "live", now),
             "hourly": om.pick_hourly(fc, times),
             "ensemble": om.parse_members(ens_raw, times),   # None if no complete member -> model uses sigma
-            "observed": None}
+            "observed": None,
+            "daily": fetch_daily(field, night)}
 
 
 def ingest_replay(field: dict, night: date, now: datetime) -> dict:
@@ -78,7 +82,26 @@ def ingest_replay(field: dict, night: date, now: datetime) -> dict:
     return {**envelope(field, "replay", now),
             "hourly": om.pick_hourly(hf, times),
             "ensemble": None,
-            "observed": {"minT2m": obs_min, "source": "ERA5"}}
+            "observed": {"minT2m": obs_min, "source": "ERA5"},
+            "daily": fetch_daily(field, night)}
+
+
+def fetch_daily(field: dict, night: date):
+    """Daily Tmax/Tmin from sowing to the night, or None. Never raises: crop stage is not worth failing a
+    frost run for (Step Functions would retry the whole ingest), so any error means daily = null."""
+    try:
+        sowing = date.fromisoformat(str(field.get("sowingDate", "")))
+    except ValueError:
+        return None
+    if sowing > night or (night - sowing).days + 1 > om.MAX_DAILY_DAYS:
+        return None
+    params = {**om.base_params(field["lat"], field["lon"]), "start_date": sowing.isoformat(),
+              "end_date": night.isoformat(), "daily": ",".join(om.DAILY)}
+    try:
+        return om.pick_daily(om.get_json(om.HISTFC_URL, params), sowing, night)
+    except Exception as e:  # network, HTTP, timeout, malformed body: all mean "no daily"
+        print(f"daily history unavailable for {field.get('fieldId')}: {e}")
+        return None
 
 
 # ---------------------------------------------------------------------------------------------------

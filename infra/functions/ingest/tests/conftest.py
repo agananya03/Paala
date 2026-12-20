@@ -38,6 +38,11 @@ class FakeOpenMeteo:
             raw = load("om_live_fatehpur.json")
         elif url == om.ENSEMBLE_URL:
             raw = load("om_ensemble_live_fatehpur.json")
+        elif url == om.HISTFC_URL and "daily" in params:      # sowing -> night Tmax/Tmin
+            raw = load("om_daily_fatehpur.json")
+            d = raw["daily"]
+            idx = [i for i, t in enumerate(d["time"]) if params["start_date"] <= t <= params["end_date"]]
+            return {**raw, "daily": {k: [v[i] for i in idx] for k, v in d.items()}}
         elif url == om.HISTFC_URL:
             raw = load(f"om_histfc_{params['start_date']}_{params['end_date'][-2:]}.json")
         elif url == om.ARCHIVE_URL:

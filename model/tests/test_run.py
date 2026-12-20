@@ -8,7 +8,10 @@ import pytest
 
 from conftest import FIXTURES, MODEL_DIR, load, replay_ingest
 from paala_model.config import IST, Params
+from paala_model.correction import coefficients
 from paala_model.run import DEMO_FIELD, run
+
+V2 = coefficients()["version"]          # fitted correction (correction_v2.json)
 
 SAMPLE_IN = load(FIXTURES / "ingest_output_sample.json")
 SAMPLE_OUT = load(FIXTURES / "model_output_sample.json")
@@ -38,14 +41,20 @@ def test_sample_reproduces_hand_built_sample():
         assert out[key] == SAMPLE_OUT[key], key
 
 
-def test_replay_24_25_jan_dips_below_zero_with_measured_bias(model_validator):
-    """Done criterion: with the v1.0.0 (measured) bias the IMD -2.7 C night replays as frost."""
+def test_replay_24_25_jan_warns_and_advises_irrigation(model_validator):
+    """Done criterion for the IMD -2.7 C night: Paala warns and advises irrigation before 22:00.
+    v1 (bias -3.6, fitted on this very night) put the canopy at -0.5 C, p 0.61, HIGH. The out-of-sample v2.1
+    correction at Paala's lead time puts it at +0.2 C with a wider spread: p 0.47, risk 0.42 at pod stage,
+    MEDIUM, same advice. The bounds below guard that outcome; they are not evidence the model is right."""
     ingest = load(FIXTURES / "ingest_output_replay_2026-01-24.json")
     out = run(ingest, REPLAY_FIELD, now=ISSUED)
     assert _errors(model_validator, out) == []
-    assert out["params"]["version"] == "1.0.0"
-    assert out["summary"]["minCanopy"] < 0 and out["summary"]["level"] == "HIGH"
-    assert out["action"]["type"] == "IRRIGATE_LIGHT"
+    assert out["params"]["version"] == V2
+    s = out["summary"]
+    assert s["level"] in ("MEDIUM", "HIGH") and out["action"]["type"] == "IRRIGATE_LIGHT"
+    assert out["action"]["latestStart"].endswith("22:00")
+    assert s["pFrostNight"] >= 0.4 and s["minCanopy"] <= 0.5
+    assert out["stage"]["gdd"] is not None and out["stage"]["das"] == 80    # stage from the fixture's daily history
 
 
 @pytest.mark.parametrize("fixture,night,obs", REPLAYS)
@@ -119,8 +128,10 @@ def test_handler():
 
 
 # ---------------------------------------------------------------------------------------------------
-# the measured bias applies only near Fatehpur
-from paala_model.config import CALIBRATION_RADIUS_KM, DEFAULT, UNCALIBRATED_SIGMA, distance_km, params_for  # noqa: E402
+# v2: the fitted correction depends on the place (Fatehpur's own offset vs the regional mean)
+from paala_model.config import DEFAULT, distance_km  # noqa: E402
+
+REPLAY_24 = "ingest_output_replay_2026-01-24.json"
 
 
 def test_distance_km_is_sane():
@@ -128,27 +139,19 @@ def test_distance_km_is_sane():
     assert 140 < distance_km(27.99, 74.95, 26.91, 75.79) < 150          # Fatehpur -> Jaipur ~145 km
 
 
-def test_params_near_fatehpur_keep_the_measured_bias():
-    assert params_for(28.10, 75.05) == DEFAULT                          # ~15 km away
-    assert DEFAULT.bias == -3.6
-
-
-def test_params_far_away_drop_the_bias_and_widen_sigma():
-    p = params_for(30.90, 75.85)                                        # Ludhiana, Punjab
-    assert (p.bias, p.sigma, p.version) == (0.0, UNCALIBRATED_SIGMA, DEFAULT.version)
-
-
-@pytest.mark.parametrize("lat,lon,bias", [(27.99, 74.95, -3.6), (26.91, 75.79, 0.0)])
-def test_run_picks_params_from_the_field_location(lat, lon, bias, model_validator):
-    ingest = {**load(FIXTURES / "ingest_output_replay_2026-01-24.json"), "lat": lat, "lon": lon}
-    out = run(ingest, REPLAY_FIELD, now=ISSUED)
-    assert _errors(model_validator, out) == []
-    assert out["params"]["bias"] == bias
-    if bias == 0.0:   # same weather, no Fatehpur cold-pocket correction -> no frost warning
-        assert out["summary"]["minCanopy"] > 1 and out["summary"]["level"] in ("NONE", "LOW")
+def test_fatehpur_gets_its_own_colder_offset_and_a_tighter_spread(model_validator):
+    near = run({**load(FIXTURES / REPLAY_24), "lat": 28.10, "lon": 75.05}, REPLAY_FIELD, now=ISSUED)  # ~15 km
+    far = run({**load(FIXTURES / REPLAY_24), "lat": 26.91, "lon": 75.79}, REPLAY_FIELD, now=ISSUED)   # Jaipur
+    for out in (near, far):
+        assert _errors(model_validator, out) == [] and out["params"]["version"] == V2
+    # same weather: Fatehpur's own record (~-2.9 C) vs the regional mean, whose unknown local offset
+    # widens the spread by tau (~1 C) instead
+    assert near["params"]["bias"] < far["params"]["bias"] - 2.0
+    assert near["params"]["sigma"] < far["params"]["sigma"]
+    assert near["summary"]["minCanopy"] < far["summary"]["minCanopy"]
 
 
 def test_explicit_params_are_never_overridden():
-    ingest = {**load(FIXTURES / "ingest_output_replay_2026-01-24.json"), "lat": 30.9, "lon": 75.85}
-    assert run(ingest, REPLAY_FIELD, p=DEFAULT, now=ISSUED)["params"]["bias"] == -3.6
-    assert CALIBRATION_RADIUS_KM == 25.0
+    ingest = {**load(FIXTURES / REPLAY_24), "lat": 30.9, "lon": 75.85}
+    out = run(ingest, REPLAY_FIELD, p=DEFAULT, now=ISSUED)
+    assert (out["params"]["bias"], out["params"]["version"]) == (-3.6, "1.0.0")

@@ -21,7 +21,7 @@ export interface IntroEnv {
 
 export function chooseIntroMode(env: IntroEnv): IntroMode {
   if (!env.webgl || env.reducedMotion || env.saveData) return "static";
-  // TODO(human): tune which phones get 3D. The default below is a working guess; adjust it
+  // Tuning note: which phones get 3D. The default below is a working guess; adjust it
   // (and the "cheap Android phone" / "capable phone" tests in tests/intro.test.tsx) to match
   // the handsets your test farmers actually use.
   const lowMemory = env.memoryGb !== undefined && env.memoryGb <= 2;

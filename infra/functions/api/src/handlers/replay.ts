@@ -1,4 +1,5 @@
 import type { ApiDependencies } from "../deps.ts";
+import { ownedField } from "../access.ts";
 import { HttpError, jsonResponse, type ApiResponse, type ParsedRequest } from "../http.ts";
 import { generateFieldId, generateRunId } from "../ids.ts";
 import type { ReplayStartInput, RunItem } from "../types.ts";
@@ -11,10 +12,7 @@ export async function startReplay(request: ParsedRequest, deps: ApiDependencies)
 
   let field: ReplayStartInput["field"];
   if (data.fieldId) {
-    const existing = await deps.fields.getField(data.fieldId);
-    if (!existing) {
-      throw new HttpError(404, "field_not_found", "Field not found");
-    }
+    const existing = await ownedField(request, deps, data.fieldId);
     const power = data.powerWindow || { start: existing.powerStart, end: existing.powerEnd };
     field = {
       fieldId: existing.fieldId,
@@ -50,6 +48,7 @@ export async function startReplay(request: ParsedRequest, deps: ApiDependencies)
   };
 
   const runningItem: RunItem = {
+    ownerId: request.ownerId,
     fieldId: field.fieldId,
     runKey,
     runId,

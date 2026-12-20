@@ -15,13 +15,36 @@ Next.js App Router + TypeScript + Tailwind frontend for Paala.
 cd web
 npm install
 cp .env.example .env.local
-# .env.local: NEXT_PUBLIC_USE_MOCKS=1
 npm run dev
 ```
 
-Mock mode serves data derived from `fixtures/model_output_sample.json` (copied to
-`mocks/model-output-live.json`) and a synthetic replay fixture in `mocks/model-output-replay.json`.
-For the real API set `NEXT_PUBLIC_USE_MOCKS=0` and `NEXT_PUBLIC_API_URL=<ApiUrl from P2>`.
+Visit `http://localhost:3000/demo` in development for a public Fatehpur forecast.
+This runs the repository's Python model against Open-Meteo and requires Python, numpy,
+jsonschema and internet access. Mock API responses are available only to Vitest.
+
+For a local chat demo, leave `NEXT_PUBLIC_API_URL` empty and open Ask Paala on
+the homepage. The development server calls the Python guide and the historical
+January replay without AWS. Try “Sarso mein paani kab du?” then “Kyun?”.
+The selected language controls the reply. Recent turns stay in the active
+conversation and switching fields resets it. Production requires the API URL.
+
+Private pages require a deployed SAM stack. Set the stack's `WebOrigin` parameter to
+the exact frontend origin without a trailing slash. The development default is
+`http://localhost:3000`. Configure these public values from the stack outputs and restart
+Next.js or rebuild the hosted frontend.
+
+| Frontend variable | Stack output |
+|---|---|
+| NEXT_PUBLIC_API_URL | ApiUrl |
+| NEXT_PUBLIC_COGNITO_ISSUER | CognitoIssuer |
+| NEXT_PUBLIC_COGNITO_CLIENT_ID | CognitoClientId |
+| NEXT_PUBLIC_COGNITO_DOMAIN | CognitoDomain |
+
+Use the Cognito sign-in page to register, verify an email or recover a password.
+The browser uses authorization code flow with PKCE and tab-scoped session storage.
+Do not configure a client secret. The API rejects ID tokens and requires an access token.
+Older fields without an owner stay inaccessible until a trusted operator verifies ownership.
+Never infer ownership from a field ID, phone number or an unverified email.
 
 ## Checks
 
@@ -35,6 +58,6 @@ npm run build
 
 - App root: `web/`
 - Build command: `npm run build`
-- Env: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_USE_MOCKS=0`
+- Set the four deployment values above before building. Use `NEXT_PUBLIC_USE_MOCKS=0`.
 - Dynamic route `/field/[id]` uses client-side routing; Amplify SSR hosting is the simplest fit.
 - Leaflet tiles require outbound browser access to `tile.openstreetmap.org`.

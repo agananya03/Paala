@@ -1,9 +1,9 @@
-"""Telegram webhook Lambda (P4): handles /start <fieldId> field linking.
+"""Telegram webhook Lambda (P4): /start <fieldId> linking and morning check-in replies.
 
 Routed from API Gateway HTTP API ``POST /telegram/webhook`` (P2 wiring).
 Verifies Telegram's secret-token header, stores the chat id on the field and
-replies in the field's language. Self-contained for Lambda packaging; never
-logs the bot token or webhook secret.
+replies in the field's language. Also records morning check-in answers (button
+taps) and optional photos (see ``checkin.py``). Never logs the bot token or webhook secret.
 """
 import base64
 import hmac
@@ -13,7 +13,10 @@ import os
 import re
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from typing import Any, Callable
+
+import checkin
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +42,12 @@ def _default_table():
     import boto3
 
     return boto3.resource("dynamodb").Table(os.environ["FIELDS_TABLE"])
+
+
+def _default_alerts_table():
+    import boto3
+
+    return boto3.resource("dynamodb").Table(os.environ["ALERTS_TABLE"])
 
 
 def _default_ssm():
@@ -119,12 +128,104 @@ def _send_message(
         logger.warning("Telegram reply was not ok")
 
 
+def _bot_token(ssm: Any) -> str | None:
+    return _read_param(ssm, os.environ.get("TELEGRAM_TOKEN_PARAM", TOKEN_PARAM_DEFAULT))
+
+
+def _handle_checkin_answer(
+    query: dict,
+    *,
+    fields_table: Any,
+    alerts_table: Any,
+    token: str,
+    transport: Transport | None,
+    now: datetime,
+) -> dict:
+    """Record one check-in button tap and show the next question (or the closing text)."""
+    query_id = query.get("id")
+    message = query.get("message") or {}
+    chat_id = (message.get("chat") or {}).get("id")
+    parsed = checkin.decode_callback(query.get("data"))
+    if parsed is None or chat_id is None:
+        checkin.call_api("answerCallbackQuery", {"callback_query_id": query_id}, token, transport)
+        return _response(200, {"ok": True})
+
+    field = fields_table.get_item(Key={"fieldId": parsed["fieldId"]}).get("Item")
+    if not field or str(field.get("telegramChatId")) != str(chat_id):
+        # Only the chat linked to the field may answer for it.
+        checkin.call_api("answerCallbackQuery", {"callback_query_id": query_id}, token, transport)
+        return _response(200, {"ok": True})
+
+    lang = checkin.lang_of(field)
+    key = {"fieldId": parsed["fieldId"], "alertKey": checkin.checkin_key(parsed["night"])}
+    item = alerts_table.get_item(Key=key).get("Item")
+    if not item or item.get("step") != parsed["step"]:
+        checkin.call_api(
+            "answerCallbackQuery",
+            {"callback_query_id": query_id, "text": checkin.t(lang, "expired")},
+            token,
+            transport,
+        )
+        return _response(200, {"ok": True})
+
+    updated = checkin.apply_answer(item, parsed["step"], parsed["answer"], now)
+    alerts_table.put_item(Item=updated)
+    checkin.call_api("answerCallbackQuery", {"callback_query_id": query_id}, token, transport)
+
+    edit = {"chat_id": chat_id, "message_id": message.get("message_id")}
+    if updated["step"] in checkin.STEPS:
+        text, keyboard = checkin.question(updated["step"], lang, parsed["fieldId"], parsed["night"])
+        edit.update({"text": text, "reply_markup": keyboard})
+    else:
+        edit["text"] = checkin.closing_message(lang, updated["answers"].get("damage"))
+    checkin.call_api("editMessageText", edit, token, transport)
+    return _response(200, {"ok": True})
+
+
+def _handle_checkin_photo(
+    message: dict,
+    *,
+    fields_table: Any,
+    alerts_table: Any,
+    token: str,
+    transport: Transport | None,
+    now: datetime,
+) -> dict:
+    """Attach a photo to the chat's open check-in (step 'photo') from the last two nights."""
+    chat_id = (message.get("chat") or {}).get("id")
+    file_id = checkin.largest_photo_id(message)
+    if chat_id is None or not file_id:
+        return _response(200, {"ok": True})
+
+    fields = fields_table.query(
+        IndexName="byChat",
+        KeyConditionExpression="telegramChatId = :chat",
+        ExpressionAttributeValues={":chat": int(chat_id)},
+    ).get("Items", [])
+    for night in checkin.recent_nights(now):
+        for field in fields:
+            key = {"fieldId": field["fieldId"], "alertKey": checkin.checkin_key(night)}
+            item = alerts_table.get_item(Key=key).get("Item")
+            if item and item.get("step") == checkin.STEP_PHOTO:
+                alerts_table.put_item(Item=checkin.add_photo(item, file_id))
+                checkin.call_api(
+                    "sendMessage",
+                    {"chat_id": chat_id, "text": checkin.t(checkin.lang_of(field), "photo_saved")},
+                    token,
+                    transport,
+                )
+                return _response(200, {"ok": True})
+    return _response(200, {"ok": True})
+
+
 def handle_update(
     event: dict,
     *,
     fields_table: Any | None = None,
+    alerts_table: Any | None = None,
     ssm: Any | None = None,
     transport: Transport | None = None,
+    clock: Callable[[], datetime] | None = None,
 ) -> dict:
     """Process one API Gateway HTTP API event from Telegram."""
     supplied_secret = _header(event, "X-Telegram-Bot-Api-Secret-Token")
@@ -144,7 +245,30 @@ def handle_update(
     if update is None:
         return _response(400, {"error": "invalid update body"})
 
+    now = (clock or (lambda: datetime.now(timezone.utc)))()
+    query = update.get("callback_query")
     message = update.get("message")
+    is_photo = isinstance(message, dict) and checkin.largest_photo_id(message) is not None
+    if isinstance(query, dict) or is_photo:
+        token = _bot_token(ssm)
+        if not token:
+            logger.warning("Telegram bot token unavailable")
+            return _response(500, {"error": "bot token unavailable"})
+        deps = {
+            "fields_table": fields_table or _default_table(),
+            "alerts_table": alerts_table or _default_alerts_table(),
+            "token": token,
+            "transport": transport,
+            "now": now,
+        }
+        try:
+            if isinstance(query, dict):
+                return _handle_checkin_answer(query, **deps)
+            return _handle_checkin_photo(message, **deps)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("check-in update failed: %s", type(exc).__name__)
+            return _response(500, {"error": "check-in update failed"})
+
     if not isinstance(message, dict):
         return _response(200, {"ok": True})
 
@@ -156,12 +280,16 @@ def handle_update(
     if not match:
         return _response(200, {"ok": True})
 
-    token = _read_param(ssm, os.environ.get("TELEGRAM_TOKEN_PARAM", TOKEN_PARAM_DEFAULT))
+    token = _bot_token(ssm)
     if not token:
         logger.warning("Telegram bot token unavailable")
         return _response(500, {"error": "bot token unavailable"})
 
-    field_id = match.group(1)
+    payload = match.group(1) or ""
+    field_id, _, code = payload.rpartition("_")
+    if not re.fullmatch(r"[a-f0-9]{32}", code):
+        field_id = payload
+        code = ""
     if not field_id or not FIELD_ID_RE.match(field_id):
         _send_message(chat_id, "Invalid field link. Please use the Paala setup link.", token, transport)
         return _response(200, {"ok": True})
@@ -182,11 +310,15 @@ def handle_update(
         )
         return _response(200, {"ok": True})
 
+    if not code or existing.get("telegramCode") != code or existing.get("telegramChatId") is not None:
+        _send_message(chat_id, "Use a new link from your Paala account.", token, transport)
+        return _response(200, {"ok": True})
     try:
         table.update_item(
             Key={"fieldId": field_id},
-            UpdateExpression="SET telegramChatId = :chat",
-            ExpressionAttributeValues={":chat": int(chat_id)},
+            UpdateExpression="SET telegramChatId = :chat REMOVE telegramCode",
+            ConditionExpression="telegramCode = :code AND attribute_not_exists(telegramChatId)",
+            ExpressionAttributeValues={":chat": int(chat_id), ":code": code},
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("field link update failed: %s", type(exc).__name__)

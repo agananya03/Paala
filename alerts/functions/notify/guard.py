@@ -84,9 +84,9 @@ def extract(text: str) -> set[str]:
     return found
 
 
-def _required_tokens(facts: Mapping[str, str]) -> set[str]:
+def _required_tokens(facts: Mapping[str, str], keys: tuple = REQUIRED_FACTS) -> set[str]:
     required: set[str] = set()
-    for key in REQUIRED_FACTS:
+    for key in keys:
         value = facts.get(key)
         if value is None or str(value).strip() == "":
             raise ValueError(f"missing required fact: {key!r}")
@@ -94,8 +94,10 @@ def _required_tokens(facts: Mapping[str, str]) -> set[str]:
     return required
 
 
-def check(rewrite: str, template: str, facts: Mapping[str, str]) -> GuardResult:
-    """Check a rewrite against the template and required facts."""
+def check(rewrite: str, template: str, facts: Mapping[str, str],
+          required_facts: tuple = REQUIRED_FACTS) -> GuardResult:
+    """Check a rewrite against the template and required facts (tonight's by default; a soil-preparation
+    alert passes its date and chance facts instead)."""
     if not isinstance(rewrite, str) or not rewrite.strip():
         return GuardResult(False, [], "empty rewrite")
     if not isinstance(template, str) or not template:
@@ -103,7 +105,7 @@ def check(rewrite: str, template: str, facts: Mapping[str, str]) -> GuardResult:
 
     allowed = extract(template)
     found = extract(rewrite)
-    required = _required_tokens(facts)
+    required = _required_tokens(facts, required_facts)
     numbers_found = sorted(found)
 
     extra = sorted(found - allowed)

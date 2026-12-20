@@ -60,9 +60,7 @@ test("GET /health picks latest successful live run and ignores replay/failed", a
   const body = JSON.parse(response.body);
   assert.equal(body.ok, true);
   assert.deepEqual(body.lastLiveRun, {
-    runId: "r_new",
     night: "2026-12-17",
     issuedAt: "2026-12-17T16:30:00+05:30",
-    level: "HIGH",
   });
 });

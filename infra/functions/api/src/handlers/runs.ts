@@ -1,5 +1,7 @@
 import type { ApiDependencies } from "../deps.ts";
-import { HttpError, jsonResponse, type ApiResponse, type ParsedRequest } from "../http.ts";
+import { ownedField } from "../access.ts";
+import { HttpError, demoNoAuth, jsonResponse, type ApiResponse, type ParsedRequest } from "../http.ts";
+import type { RunItem } from "../types.ts";
 import { validateRunId } from "../validation.ts";
 
 function parseJsonField(value: unknown): unknown {
@@ -14,10 +16,17 @@ function parseJsonField(value: unknown): unknown {
 export async function getRun(request: ParsedRequest, deps: ApiDependencies): Promise<ApiResponse> {
   const runId = validateRunId(request.pathParams.runId);
   const item = await deps.runs.getRunByRunId(runId);
-  if (!item) {
+  const demo = demoNoAuth();
+  if (!item || (!demo && item.mode === "replay" && item.ownerId !== request.ownerId)) {
     throw new HttpError(404, "run_not_found", "Run not found");
   }
 
+  if (item.mode !== "replay" && !demo) await ownedField(request, deps, item.fieldId);
+  return jsonResponse(200, runBody(item));
+}
+
+/** The run as the API returns it (also used by the public replay route). */
+export function runBody(item: RunItem): Record<string, unknown> {
   const response: Record<string, unknown> = {
     runId: item.runId,
     fieldId: item.fieldId,
@@ -44,6 +53,5 @@ export async function getRun(request: ParsedRequest, deps: ApiDependencies): Pro
   if (observed !== undefined && observed !== null) response.observed = observed;
   if (item.error !== undefined) response.error = parseJsonField(item.error);
   if (item.notifyError !== undefined) response.notifyError = parseJsonField(item.notifyError);
-
-  return jsonResponse(200, response);
+  return response;
 }

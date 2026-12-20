@@ -1,0 +1,147 @@
+# Observed winter minimum temperatures <= 4.0 C, north/central Rajasthan, Dec 2018 - Dec 2026.
+# Compiled 2026-12-19 from a multi-station research report (IMD press releases + PTI/IANS/ANI wire copies
+# citing the Met Centre Jaipur). As published: not interpolated, not averaged; conflicting values are kept as
+# separate rows. 'morning' = date of the 08:30 IST reading; 'night' = the evening before (Paala's night key).
+# Fatehpur has two instruments (IMD-reported vs ARS/SKNAU research station); 'instrument' keeps them apart.
+# use_in_backtest=no: rows the report marks as leads, ambiguous dates, or an internal conflict in one story.
+# source_url is filled only where the page was opened; other rows cite the outlet in 'source'.
+# Mount Abu is a hill station (~1200 m), not plains cropland.
+station,district,morning,night,tmin_c,instrument,confidence,use_in_backtest,date_note,source_type,source,source_url,published_date
+Alwar,Alwar,2021-12-19,2021-12-18,0.4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-19
+Alwar,Alwar,2022-12-26,2022-12-25,2,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report,NEWS_WIRE,ThePrint/PTI,,
+Alwar,Alwar,2023-01-17,2023-01-16,-0.5,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Alwar,Alwar,2024-01-15,2024-01-14,4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2024-01-15
+Alwar,Alwar,2024-12-15,2024-12-14,4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Business Standard/PTI,,2024-12-15
+Alwar,Alwar,2024-12-16,2024-12-15,2.2,IMD/Met Centre Jaipur (Met),MEDIUM,yes,date inferred by report,NEWS_WIRE,Tribune/PTI,,2024-12-16
+Alwar,Alwar,2026-01-12,2026-01-11,2.6,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2026-01-12
+Banasthali,Tonk,2021-12-19,2021-12-18,1.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-19
+Bhilwara,Bhilwara,2018-12-18,2018-12-17,1,unstated,LOW,yes,,NEWS_WIRE,india.com/PTI,,2018-12-18
+Bhilwara,Bhilwara,2021-12-18,2021-12-17,1.0,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-18
+Bhilwara,Bhilwara,2021-12-19,2021-12-18,0,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-19
+Bhilwara,Bhilwara,2022-12-26,2022-12-25,2.7,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report,NEWS_WIRE,ThePrint/PTI,,
+Bhilwara,Bhilwara,2022-12-27,2022-12-26,3.8,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2022-12-27
+Bhilwara,Bhilwara,2023-01-04,2023-01-03,1.8,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,,2023-01-04
+Bhilwara,Bhilwara,2023-01-17,2023-01-16,1.5,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Bhilwara,Bhilwara,2024-12-14,2024-12-13,2.6,IMD/Met Centre Jaipur (IMD),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2024-12-14
+Bhilwara,Bhilwara,2024-12-15,2024-12-14,2.2,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Business Standard/PTI,,2024-12-15
+Bhilwara,Bhilwara,2024-12-16,2024-12-15,3.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,date inferred by report,NEWS_WIRE,Tribune/PTI,,2024-12-16
+Bikaner,Bikaner,2019-12-27,2019-12-26,3.7,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWSPAPER,Free Press Journal,,
+Bikaner,Bikaner,2022-12-26,2022-12-25,2.4,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report,NEWS_WIRE,ThePrint/PTI,,
+Bikaner,Bikaner,2023-01-17,2023-01-16,3,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Chittorgarh,Chittorgarh,2021-12-18,2021-12-17,2.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-18
+Chittorgarh,Chittorgarh,2021-12-19,2021-12-18,-0.2,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-19
+Chittorgarh,Chittorgarh,2024-12-14,2024-12-13,3.2,IMD/Met Centre Jaipur (IMD),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2024-12-14
+Chittorgarh,Chittorgarh,2024-12-15,2024-12-14,3.2,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Business Standard/PTI,,2024-12-15
+Chittorgarh,Chittorgarh,2024-12-16,2024-12-15,3.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,date inferred by report,NEWS_WIRE,Tribune/PTI,,2024-12-16
+Churu,Churu,2018-12-18,2018-12-17,0.7,unstated,LOW,yes,,NEWS_WIRE,india.com/PTI,,2018-12-18
+Churu,Churu,2019-12-27,2019-12-26,1.3,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWSPAPER,Free Press Journal,,
+Churu,Churu,2020-12-18,2020-12-17,-0.3,IMD all-India bulletin,HIGH,yes,,IMD_PRESS_RELEASE,IMD weekly press release,,2020-12-25
+Churu,Churu,2021-12-18,2021-12-17,-1.1,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI; Zee News (IMD),,2021-12-18
+Churu,Churu,2021-12-19,2021-12-18,-2.6,IMD/Met Centre Jaipur (Met/IMD),MEDIUM,yes,,NEWS_WIRE,Republic/PTI; Deccan Herald,,2021-12-20
+Churu,Churu,2021-12-20,2021-12-19,-0.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWSPAPER,MSN,,2021-12-20
+Churu,Churu,2022-01-03,2022-01-02,3.4,IMD all-India bulletin,HIGH,yes,CONFLICT: india.com gives -0.9 same morning,IMD_PRESS_RELEASE,IMD mid-day press release,,2022-01-03
+Churu,Churu,2022-01-03,2022-01-02,-0.9,unstated,LOW,yes,CONFLICT: IMD press release gives 3.4 same morning,NEWSPAPER,india.com,,2022-01-03
+Churu,Churu,2022-12-26,2022-12-25,0,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report,NEWS_WIRE,ThePrint/PTI,,
+Churu,Churu,2022-12-27,2022-12-26,0.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2022-12-27
+Churu,Churu,2023-01-04,2023-01-03,-0.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,,2023-01-04
+Churu,Churu,2023-01-06,2023-01-05,1,IMD/Met Centre Jaipur (Met),MEDIUM,yes,year inferred by report,NEWSPAPER,Tribune,,2023-01-06
+Churu,Churu,2023-01-17,2023-01-16,-2.7,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Churu,Churu,2023-01-27,2023-01-26,-0.5,IMD all-India bulletin,HIGH,yes,,IMD_PRESS_RELEASE,IMD weekly press release,,2023-02-02
+Churu,Churu,2023-02-02,2023-02-01,3.0,IMD all-India bulletin,HIGH,yes,,IMD_PRESS_RELEASE,IMD press release,,2023-02-02
+Churu,Churu,2024-01-15,2024-01-14,2.9,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2024-01-15
+Churu,Churu,2024-12-13,2024-12-12,3.1,IMD/Met Centre Jaipur (Met Centre Jaipur),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,https://theprint.in/india/cold-wave-persists-in-rajasthan-fatehpur-records-seasons-lowest-temperature/2401284,2024-12-13
+Churu,Churu,2024-12-14,2024-12-13,2.4,IMD/Met Centre Jaipur (IMD),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2024-12-14
+Churu,Churu,2024-12-15,2024-12-14,1.6,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Devdiscourse/Business Standard/PTI,,2024-12-15
+Churu,Churu,2024-12-16,2024-12-15,1.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,date inferred by report,NEWS_WIRE,Tribune/PTI,,2024-12-16
+Churu,Churu,2025-01-08,2025-01-07,4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2025-01-08
+Churu,Churu,2025-01-26,2025-01-25,3.6,IMD all-India bulletin,HIGH,yes,,IMD_PRESS_RELEASE,IMD press release,,2025-01-26
+Churu,Churu,2026-01-12,2026-01-11,1.3,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,https://theprint.in/india/fatehpur-coldest-in-rajasthan-at-minus-0-4-deg-celsius-as-severe-cold-wave-grips-state/2824876,2026-01-12
+Dausa,Dausa,2026-01-12,2026-01-11,2.6,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2026-01-12
+Dholpur,Dholpur,2023-01-04,2023-01-03,3.6,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,,2023-01-04
+Fatehpur,Sikar,2018-12-18,2018-12-17,-3.5,ARS Fatehpur (SKNAU research station),MEDIUM,yes,,NEWS_WIRE,"Business Standard/PTI (in-charge, Agriculture Research Centre)",,2018-12-18
+Fatehpur,Sikar,2019-12-27,2019-12-26,-3,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWSPAPER,Free Press Journal,,
+Fatehpur,Sikar,2021-12-15,2021-12-14,3,IMD/Met Centre Jaipur (Met),MEDIUM,no,"AMBIGUOUS: ""for Tuesday""; morning may be 14 or 15 Dec",NEWS_WIRE,The Week/PTI,,2021-12-15
+Fatehpur,Sikar,2021-12-18,2021-12-17,-3.3,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-18
+Fatehpur,Sikar,2021-12-19,2021-12-18,-4.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Republic/PTI; MSN,https://www.outlookindia.com/national/cold-wave-conditions-prevail-in-rajasthan-news-253820,2021-12-20
+Fatehpur,Sikar,2021-12-20,2021-12-19,-1.8,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWSPAPER,MSN,,2021-12-20
+Fatehpur,Sikar,2022-12-26,2022-12-25,-1.5,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report; CONFLICT: ThePrint -1.5 vs Devdiscourse -0.5,NEWS_WIRE,ThePrint/PTI,,
+Fatehpur,Sikar,2022-12-26,2022-12-25,-0.5,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report; CONFLICT: ThePrint -1.5 vs Devdiscourse -0.5,NEWSPAPER,Devdiscourse,,
+Fatehpur,Sikar,2023-01-04,2023-01-03,-0.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,,2023-01-04
+Fatehpur,Sikar,2023-01-06,2023-01-05,0.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,year inferred by report,NEWSPAPER,Tribune,,2023-01-06
+Fatehpur,Sikar,2023-01-14,2023-01-13,-3.5,ARS Fatehpur (SKNAU research station),MEDIUM,yes,,NEWSPAPER,Gulf News via PressReader (Zonal Director Shishram Dhaka),,2023-01-16
+Fatehpur,Sikar,2023-01-15,2023-01-14,-4.7,ARS Fatehpur (SKNAU research station),MEDIUM,yes,,NEWSPAPER,Gulf News via PressReader (Zonal Director Shishram Dhaka),,2023-01-16
+Fatehpur,Sikar,2023-01-17,2023-01-16,-4.5,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Fatehpur,Sikar,2024-01-11,2024-01-10,-0.5,ARS Fatehpur (SKNAU research station),MEDIUM,yes,,NEWS_WIRE,ANI (Fatehpur Agricultural Research Centre),,2024-01-11
+Fatehpur,Sikar,2024-12-13,2024-12-12,-0.1,IMD/Met Centre Jaipur (Met Centre Jaipur),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,https://www.republicworld.com/india/cold-wave-persists-in-rajasthan-fatehpur-records-season-s-lowest-temperature,2024-12-13
+Fatehpur,Sikar,2024-12-14,2024-12-13,-1.3,IMD/Met Centre Jaipur (IMD),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2024-12-14
+Fatehpur,Sikar,2024-12-15,2024-12-14,-1.2,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Devdiscourse/Business Standard/PTI,,2024-12-15
+Fatehpur,Sikar,2024-12-16,2024-12-15,-0.4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,date inferred by report,NEWS_WIRE,Tribune/PTI,,2024-12-16
+Fatehpur,Sikar,2025-01-08,2025-01-07,1.1,IMD/Met Centre Jaipur (Met),MEDIUM,yes,"All India Radio says ""one degree""",NEWS_WIRE,Tribune/PTI,,2025-01-08
+Fatehpur,Sikar,2025-01-27,2025-01-26,0.5,IMD all-India bulletin,HIGH,yes,,IMD_PRESS_RELEASE,IMD weekly press release,,2025-01-30
+Fatehpur,Sikar,2025-12-04,2025-12-03,2.2,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWS_WIRE,ThePrint/PTI,,
+Fatehpur,Sikar,2026-01-12,2026-01-11,-0.4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,also in fixtures/obs_fatehpur_tmin_2025-12_2026-01.csv,NEWS_WIRE,Tribune/PTI,https://theprint.in/india/fatehpur-coldest-in-rajasthan-at-minus-0-4-deg-celsius-as-severe-cold-wave-grips-state/2824876,2026-01-12
+Fatehpur,Sikar,2026-01-25,2026-01-24,-2.7,IMD all-India bulletin,HIGH,yes,also in fixtures/obs_fatehpur_tmin_2025-12_2026-01.csv (PTI gives 0.7 same morning),IMD_PRESS_RELEASE,IMD press release,https://internal.imd.gov.in/press_release/20260129_pr_4694.pdf#page=1,2026-01-25
+Fatehpur,Sikar,2026-12-16,2026-12-15,2.2,unclear: Met (DD/PTI) vs KVK/ARS (ETV Bharat),MEDIUM,yes,"one value, two attributions",NEWSPAPER,DD India; ETV Bharat,https://ddnews.gov.in/en/fatehpur-records-lowest-temperature-in-rajasthan-at-2-2c-cold-wave-alert-for-shekhawati-region/,2026-12-16
+Fatehpur,Sikar,2026-12-18,2026-12-17,1.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,"SocialNews headline says 3.5, body 1.5",NEWS_WIRE,Nation Press; SocialNews.XYZ/IANS,,2026-12-19
+Ganganagar,Sri Ganganagar,2019-12-27,2019-12-26,3.9,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWSPAPER,Free Press Journal,,
+Ganganagar,Sri Ganganagar,2021-12-18,2021-12-17,1.1,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-18
+Ganganagar,Sri Ganganagar,2023-01-17,2023-01-16,2.8,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Ganganagar,Sri Ganganagar,2026-01-12,2026-01-11,1.4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2026-01-12
+Jaisalmer,Jaisalmer,2026-01-12,2026-01-11,2.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2026-01-12
+Jhunjhunu,Jhunjhunu,2026-01-12,2026-01-11,2.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2026-01-12
+Karauli,Karauli,2021-12-19,2021-12-18,-0.6,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-19
+Karauli,Karauli,2022-12-26,2022-12-25,0.5,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report,NEWS_WIRE,ThePrint/PTI,,
+Karauli,Karauli,2023-01-04,2023-01-03,2.2,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,,2023-01-04
+Karauli,Karauli,2024-01-15,2024-01-14,4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2024-01-15
+Karauli,Karauli,2024-12-13,2024-12-12,3.6,IMD/Met Centre Jaipur (Met Centre Jaipur),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,https://theprint.in/india/cold-wave-persists-in-rajasthan-fatehpur-records-seasons-lowest-temperature/2401284,2024-12-13
+Karauli,Karauli,2024-12-14,2024-12-13,1.9,IMD/Met Centre Jaipur (IMD),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2024-12-14
+Karauli,Karauli,2026-01-12,2026-01-11,1.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2026-01-12
+Lunkaransar,Bikaner,2025-01-08,2025-01-07,3.9,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2025-01-08
+Lunkaransar,Bikaner,2025-12-04,2025-12-03,2.9,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWS_WIRE,ThePrint/PTI,,
+Lunkaransar,Bikaner,2026-01-12,2026-01-11,0.4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,https://theprint.in/india/fatehpur-coldest-in-rajasthan-at-minus-0-4-deg-celsius-as-severe-cold-wave-grips-state/2824876,2026-01-12
+Mount Abu,Sirohi,2018-12-18,2018-12-17,0.4,unstated,LOW,yes,"hill station; ""Monday night""",NEWS_WIRE,india.com/PTI,,2018-12-18
+Mount Abu,Sirohi,2019-12-27,2019-12-26,1,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWSPAPER,Free Press Journal,,
+Mount Abu,Sirohi,2024-12-31,2024-12-30,2.2,IMD/Met Centre Jaipur (Met),MEDIUM,yes,hill station,NEWS_WIRE,Deccan Herald/PTI,,2024-12-31
+Mount Abu,Sirohi,2025-12-29,2025-12-28,1,IMD/Met Centre Jaipur (Met),MEDIUM,yes,"hill station; ""Sunday night""",NEWSPAPER,ETV Bharat,,2025-12-29
+Mount Abu,Sirohi,2026-12-01,2026-11-30,0,unstated,LOW,yes,hill station,NEWSPAPER,UdaipurTimes,,2026-12-02
+Nagaur,Nagaur,2021-12-18,2021-12-17,0.3,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-18
+Nagaur,Nagaur,2021-12-19,2021-12-18,0.2,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-19
+Nagaur,Nagaur,2022-12-26,2022-12-25,3,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report,NEWS_WIRE,ThePrint/PTI,,
+Nagaur,Nagaur,2022-12-27,2022-12-26,2.8,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2022-12-27
+Nagaur,Nagaur,2025-01-08,2025-01-07,1.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2025-01-08
+Nagaur,Nagaur,2025-12-04,2025-12-03,4.0,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWS_WIRE,ThePrint/PTI,,
+Nagaur,Nagaur,2026-01-12,2026-01-11,2.4,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2026-01-12
+Nagaur,Nagaur,2026-12-16,2026-12-15,3.9,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWSPAPER,DD India,https://ddnews.gov.in/en/fatehpur-records-lowest-temperature-in-rajasthan-at-2-2c-cold-wave-alert-for-shekhawati-region/,2026-12-16
+Pilani,Jhunjhunu,2018-12-18,2018-12-17,2.5,unstated,LOW,yes,,NEWS_WIRE,india.com/PTI,,2018-12-18
+Pilani,Jhunjhunu,2021-12-18,2021-12-17,1.9,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-18
+Pilani,Jhunjhunu,2021-12-19,2021-12-18,0.1,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-19
+Pilani,Jhunjhunu,2022-12-26,2022-12-25,0.2,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report,NEWS_WIRE,ThePrint/PTI,,
+Pilani,Jhunjhunu,2022-12-27,2022-12-26,1.9,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2022-12-27
+Pilani,Jhunjhunu,2023-01-04,2023-01-03,2.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,,2023-01-04
+Pilani,Jhunjhunu,2023-01-17,2023-01-16,1.2,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Pilani,Jhunjhunu,2024-01-15,2024-01-14,2.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2024-01-15
+Pilani,Jhunjhunu,2024-12-13,2024-12-12,4,IMD/Met Centre Jaipur (Met Centre Jaipur),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,https://theprint.in/india/cold-wave-persists-in-rajasthan-fatehpur-records-seasons-lowest-temperature/2401284,2024-12-13
+Pilani,Jhunjhunu,2024-12-14,2024-12-13,4.0,IMD/Met Centre Jaipur (IMD),MEDIUM,yes,,NEWS_WIRE,Tribune/PTI,,2024-12-14
+Pilani,Jhunjhunu,2024-12-15,2024-12-14,2.6,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Business Standard/PTI,,2024-12-15
+Pilani,Jhunjhunu,2024-12-16,2024-12-15,2.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,date inferred by report,NEWS_WIRE,Tribune/PTI,,2024-12-16
+Sangaria,Hanumangarh,2021-12-18,2021-12-17,0.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-18
+Sangaria,Hanumangarh,2021-12-19,2021-12-18,1.8,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-19
+Sangaria,Hanumangarh,2022-12-27,2022-12-26,3.9,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2022-12-27
+Sangaria,Hanumangarh,2023-01-17,2023-01-16,1.6,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Sangaria,Hanumangarh,2024-12-15,2024-12-14,2.6,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Business Standard/PTI,,2024-12-15
+Sangaria,Hanumangarh,2024-12-16,2024-12-15,2.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,date inferred by report,NEWS_WIRE,Tribune/PTI,,2024-12-16
+Sikar,Sikar,2018-12-18,2018-12-17,2,unstated,LOW,yes,,NEWS_WIRE,india.com/PTI,,2018-12-18
+Sikar,Sikar,2021-12-18,2021-12-17,0.7,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,The Week/PTI,,2021-12-18
+Sikar,Sikar,2021-12-19,2021-12-18,-2.5,IMD/Met Centre Jaipur (Met/IMD),MEDIUM,yes,,NEWS_WIRE,The Week/PTI; Deccan Herald,,2021-12-20
+Sikar,Sikar,2021-12-20,2021-12-19,-0.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWSPAPER,MSN,,2021-12-20
+Sikar,Sikar,2022-12-26,2022-12-25,1,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: listed as unverified in report,NEWS_WIRE,ThePrint/PTI,,
+Sikar,Sikar,2022-12-27,2022-12-26,1.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2022-12-27
+Sikar,Sikar,2023-01-04,2023-01-03,2.0,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,ThePrint/PTI,,2023-01-04
+Sikar,Sikar,2023-01-17,2023-01-16,0.5,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: URL incomplete in report,NEWS_WIRE,Outlook/PTI,,
+Sikar,Sikar,2024-01-10,2024-01-09,3.8,IMD/Met Centre Jaipur (IMD),MEDIUM,yes,"""on Wednesday""",NEWS_WIRE,ANI,,2024-01-11
+Sikar,Sikar,2024-01-15,2024-01-14,3,IMD/Met Centre Jaipur (Met),MEDIUM,yes,CONFLICT: same story's intro says 0.9,NEWS_WIRE,Deccan Herald/PTI,,2024-01-15
+Sikar,Sikar,2024-01-15,2024-01-14,0.9,IMD/Met Centre Jaipur (Met),MEDIUM,no,CONFLICT: same story's table says 3,NEWS_WIRE,Deccan Herald/PTI,,2024-01-15
+Sikar,Sikar,2024-12-16,2024-12-15,2.5,IMD/Met Centre Jaipur (Met),MEDIUM,yes,date inferred by report,NEWS_WIRE,Tribune/PTI,,2024-12-16
+Sikar,Sikar,2025-12-04,2025-12-03,3.8,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWS_WIRE,ThePrint/PTI,,
+Vanasthali,Tonk,2019-12-27,2019-12-26,3.2,"IMD/Met Centre Jaipur (press, unconfirmed)",LOW,no,LEAD: date uncertain in report,NEWSPAPER,Free Press Journal,,
+Vanasthali,Tonk,2022-12-27,2022-12-26,3.6,IMD/Met Centre Jaipur (Met),MEDIUM,yes,,NEWS_WIRE,Deccan Herald/PTI,,2022-12-27

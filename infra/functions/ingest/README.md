@@ -43,6 +43,8 @@ Replaces `infra/stubs/ingest`. Event in, ingest output out (`contracts/ingest_ou
 - **Errors are raised and never retried in code.** Open-Meteo HTTP errors raise `OpenMeteoError`, so the ASL's retries and catch handle them. Replay raises if ERA5 has no data yet for that night (ERA5 lags about 5 days).
 - Hours Open-Meteo doesn't return become `null`. The model counts them: more than 3 nulls in one array overnight means stale, and stale means no advice.
 - If the ensemble API returns no usable member, `ensemble` is `null` and the model falls back to deterministic + σ.
+- `ensemble.family` tags each member `icon` or `gfs` (from the API's column suffix) so the model corrects each system separately; left out if any member's system is unrecognised.
+- `daily` (both modes): Tmax/Tmin from the field's `sowingDate` to the night, from the historical-forecast API, for the GDD crop stage. Best effort: if the fetch fails, the sowing date is missing or after the night, or more than 250 days back, `daily` is `null` and the run carries on (the model uses days after sowing).
 
 Upload both fixture files to the bucket under `fixtures/`. The replay file is real Open-Meteo data for the
 IMD-confirmed −2.7 °C night (24→25 Jan 2026). Unlike the live one it keeps its real dates.

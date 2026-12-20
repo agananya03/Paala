@@ -3,14 +3,26 @@ Transform: AWS::Serverless-2016-10-31
 Description: Paala - frost alert pipeline (data/model, orchestration, HTTP API, alerts)
 
 Parameters:
+  WebOrigin:
+    Type: String
+    Default: http://localhost:3000
+    AllowedPattern: 'https://[A-Za-z0-9.-]+(:[0-9]+)?|http://localhost:3000'
   TelegramBotUsername:
     Type: String
     Default: PaalaAlertBot
     Description: Bot username for the t.me deep link the API returns (without @)
   BedrockModelId:
     Type: String
-    Default: apac.amazon-nova-lite-v1:0
+    Default: us.amazon.nova-lite-v1:0
     Description: Converse model / inference profile for the alert rewrite (needs model access in the console)
+  BedrockRegion:
+    Type: String
+    Default: us-east-1
+    Description: Region NotifyFn calls Bedrock in (Converse is not allowed in ap-south-1 for this account)
+  VoiceWebhookBase:
+    Type: String
+    Default: https://1kct0f6t1i.execute-api.ap-south-1.amazonaws.com
+    Description: Public base URL of PaalaHttpApi, used by the voice webhooks. Set explicitly to avoid a circular dependency
 
 Globals:
   Function:
@@ -25,6 +37,34 @@ Globals:
         ALERTS_TABLE: !Ref AlertsTable
 
 Resources:
+  FarmerPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      UsernameConfiguration: {CaseSensitive: false}
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - {Name: verified_email, Priority: 1}
+  FarmerClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref FarmerPool
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: [!Sub '${WebOrigin}/auth/callback']
+      LogoutURLs: [!Sub '${WebOrigin}/']
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 15
+      TokenValidityUnits: {AccessToken: minutes}
+  FarmerDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref FarmerPool
+      Domain: !Sub 'paala-${AWS::AccountId}-${AWS::Region}'
   # ---------------- DynamoDB ----------------
   FieldsTable:
     Type: AWS::DynamoDB::Table
@@ -36,10 +76,19 @@ Resources:
           AttributeType: S
         - AttributeName: telegramChatId
           AttributeType: N
+        - AttributeName: ownerId
+          AttributeType: S
       KeySchema:
         - AttributeName: fieldId
           KeyType: HASH
       GlobalSecondaryIndexes:
+        - IndexName: byOwner
+          KeySchema:
+            - AttributeName: ownerId
+              KeyType: HASH
+          Projection:
+            ProjectionType: INCLUDE
+            NonKeyAttributes: [name, createdAt]
         - IndexName: byChat
           KeySchema:
             - AttributeName: telegramChatId
@@ -156,7 +205,7 @@ Resources:
   ModelFn:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../model/                # needs numpy (model/requirements.txt): build with --use-container
+      CodeUri: ../model/                # numpy (model/requirements.txt): sam build fetches the linux arm64 wheel
       Handler: handler.lambda_handler
       MemorySize: 512
       Timeout: 60
@@ -174,7 +223,9 @@ Resources:
           AUDIO_BUCKET: !Ref AudioBucket
           ALERT_EMAIL_TOPIC_ARN: !Ref AlertTopic
           BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_REGION: !Ref BedrockRegion
           POLLY_VOICE_ID: Kajal
+          VOICE_FUNCTION: !Ref VoiceFn    # evening alert call for farmers who opted in
           # Telegram bot token: SSM SecureString /paala/telegram/token (create it in the console first)
       Policies:
         - DynamoDBCrudPolicy:
@@ -185,16 +236,20 @@ Resources:
             TopicName: !GetAtt AlertTopic.TopicName
         - SSMParameterReadPolicy:
             ParameterName: paala/telegram/*
+        - LambdaInvokePolicy:
+            FunctionName: !Ref VoiceFn
         - CloudWatchPutMetricPolicy: {}
         - Statement:
             - Effect: Allow
               Action: polly:SynthesizeSpeech
               Resource: '*'
-            - Effect: Allow           # Converse uses InvokeModel; the apac.* profile spans several regions
+            - Effect: Allow           # Converse uses InvokeModel; the us.* profile routes to several US regions
               Action:
                 - bedrock:InvokeModel
-                - bedrock:InvokeModelWithResponseStream
-              Resource: '*'
+                - bedrock:Converse
+              Resource:
+                - !Sub 'arn:aws:bedrock:${BedrockRegion}:${AWS::AccountId}:inference-profile/us.amazon.nova-lite-v1:0'
+                - 'arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0'
 
   TelegramWebhookFn:
     Type: AWS::Serverless::Function
@@ -205,6 +260,8 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FieldsTable
+        - DynamoDBCrudPolicy:           # morning check-in answers: checkin#<night> items
+            TableName: !Ref AlertsTable
         - SSMParameterReadPolicy:
             ParameterName: paala/telegram/*
       Events:
@@ -215,15 +272,106 @@ Resources:
             Path: /telegram/webhook
             Method: POST
 
+  # Morning-after check-in (docs/alerts.md): asks linked farmers about last night at 08:00 IST.
+  # Same code folder as the webhook, which records the answers.
+  CheckinSendFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../alerts/functions/telegram_webhook/
+      Handler: checkin_send.lambda_handler
+      Timeout: 120
+      Environment:
+        Variables:
+          VOICE_FUNCTION: !Ref VoiceFn    # phone-only farmers get the check-in as a call
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FieldsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - SSMParameterReadPolicy:
+            ParameterName: paala/telegram/*
+        - LambdaInvokePolicy:
+            FunctionName: !Ref VoiceFn
+      Events:
+        Morning0800:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 8 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+            State: DISABLED             # enable together with the pipeline schedules
+            Input: '{"trigger":"checkin0800"}'
+
+  # Phone calls through Twilio (docs/alerts.md "Phone calls"). Trial account: only verified numbers.
+  # SSM first: /paala/twilio/account_sid, /paala/twilio/auth_token (SecureString), /paala/twilio/from_number
+  VoiceFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../alerts/functions/voice/
+      Handler: handler.lambda_handler
+      Timeout: 20
+      Environment:
+        Variables:
+          # Twilio signs webhooks over the exact public URL, so the function must know it.
+          VOICE_WEBHOOK_BASE: !Ref VoiceWebhookBase
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FieldsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - SSMParameterReadPolicy:
+            ParameterName: paala/twilio/*
+      Events:
+        AlertKeys:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /voice/alert, Method: POST}
+        CheckinKeys:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /voice/checkin, Method: POST}
+
+  # Ask Paala chat (alerts/functions/notify/chat.py). Shares NotifyFn's code, so the chat's number check is
+  # the alerts' own guard.py. Invoked only by ApiFn, which checks sign-in and field ownership first.
+  ChatFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../alerts/functions/notify/
+      Handler: chat.lambda_handler
+      Timeout: 20
+      Environment:
+        Variables:
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+      Policies:
+        - Statement:
+            - Effect: Allow           # Converse uses InvokeModel; the apac.* profile spans several regions
+              Action: bedrock:InvokeModel
+              Resource: '*'
+
   # ---------------- P3: HTTP API (infra/functions/api/README.md) ----------------
   PaalaHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      Auth:
+        Authorizers:
+          Farmer:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${FarmerPool}'
+              audience: [!Ref FarmerClient]
       CorsConfiguration:
-        AllowOrigins: ['*']             # tighten to the Amplify domain once it exists
-        AllowMethods: [GET, POST, OPTIONS]
-        AllowHeaders: [content-type]
+        AllowOrigins: ['*']
+        AllowMethods: [GET, POST, PATCH, OPTIONS]
+        AllowHeaders: [content-type, authorization]
         MaxAge: 600
+      # The two public demo-replay routes need no sign-in, so they get a tight per-route limit.
+      RouteSettings:
+        "POST /public/replay":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 1
+        "GET /public/runs/{runId}":
+          ThrottlingBurstLimit: 20
+          ThrottlingRateLimit: 10
+        "POST /public/chat":             # each answer is a Bedrock call
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
 
   ApiFn:
     Type: AWS::Serverless::Function
@@ -245,20 +393,48 @@ Resources:
         Variables:
           STATE_MACHINE_ARN: !Ref PaalaStateMachine
           TELEGRAM_BOT_USERNAME: !Ref TelegramBotUsername
+          VOICE_FUNCTION: !Ref VoiceFn
+          CHAT_FUNCTION: !Ref ChatFn
+          DEMO_NO_AUTH: "1"
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FieldsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref RunsTable
+        - DynamoDBReadPolicy:           # history tab reads morning check-ins
+            TableName: !Ref AlertsTable
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt AlertsTable.Arn
         - StepFunctionsExecutionPolicy:
             StateMachineName: !GetAtt PaalaStateMachine.Name
+        - LambdaInvokePolicy:            # "Call me now" in Settings
+            FunctionName: !Ref VoiceFn
+        - LambdaInvokePolicy:            # Ask Paala
+            FunctionName: !Ref ChatFn
       Events:
+        ListOwned:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /fields, Method: GET}
         CreateField:
           Type: HttpApi
           Properties: {ApiId: !Ref PaalaHttpApi, Path: /fields, Method: POST}
         GetField:
           Type: HttpApi
           Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}', Method: GET}
+        UpdateField:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}', Method: PATCH}
+        ReportFrost:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/history', Method: POST}
+        History:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/history', Method: GET}
+        TestCall:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/test-call', Method: POST}
         Tonight:
           Type: HttpApi
           Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/tonight', Method: GET}
@@ -271,6 +447,18 @@ Resources:
         Health:
           Type: HttpApi
           Properties: {ApiId: !Ref PaalaHttpApi, Path: /health, Method: GET}
+        PublicReplay:                    # demo nights on a fixed demo field, no account (handlers/publicReplay.ts)
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /public/replay, Method: POST}
+        PublicRun:
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/public/runs/{runId}', Method: GET}
+        FieldChat:                       # Ask Paala about the farmer's own field (handlers/chat.ts)
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/chat', Method: POST}
+        PublicChat:                      # Ask Paala on the past demo night, no account
+          Type: HttpApi
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /public/chat, Method: POST}
 
   # ---------------- State machine ----------------
   PaalaStateMachine:
@@ -342,7 +530,10 @@ Resources:
                  ["AWS/Lambda", "Errors", "FunctionName", "${IngestFn}"],
                  ["AWS/Lambda", "Errors", "FunctionName", "${ModelFn}"],
                  ["AWS/Lambda", "Errors", "FunctionName", "${PersistFn}"],
-                 ["AWS/Lambda", "Errors", "FunctionName", "${NotifyFn}"]]}},
+                 ["AWS/Lambda", "Errors", "FunctionName", "${NotifyFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${TelegramWebhookFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${CheckinSendFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${VoiceFn}"]]}},
             {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6,
              "properties": {"title": "Lambda duration p90 (ms)", "region": "${AWS::Region}", "stat": "p90", "period": 3600, "view": "timeSeries",
                "metrics": [
@@ -350,7 +541,10 @@ Resources:
                  ["AWS/Lambda", "Duration", "FunctionName", "${IngestFn}"],
                  ["AWS/Lambda", "Duration", "FunctionName", "${ModelFn}"],
                  ["AWS/Lambda", "Duration", "FunctionName", "${PersistFn}"],
-                 ["AWS/Lambda", "Duration", "FunctionName", "${NotifyFn}"]]}}
+                 ["AWS/Lambda", "Duration", "FunctionName", "${NotifyFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${TelegramWebhookFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${CheckinSendFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${VoiceFn}"]]}}
           ]
         }
 
@@ -374,6 +568,12 @@ Resources:
         - !Ref AlertTopic
 
 Outputs:
+  CognitoIssuer:
+    Value: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${FarmerPool}'
+  CognitoClientId:
+    Value: !Ref FarmerClient
+  CognitoDomain:
+    Value: !Sub 'https://${FarmerDomain}.auth.${AWS::Region}.amazoncognito.com'
   ApiUrl:
     Description: Website NEXT_PUBLIC_API_URL; Telegram webhook = ApiUrl + /telegram/webhook
     Value: !Sub https://${PaalaHttpApi}.execute-api.${AWS::Region}.amazonaws.com

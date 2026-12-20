@@ -557,7 +557,7 @@ Run it at C2, C3 and before code freeze.
 | --- | --- | --- |
 | 0:00–0:20 | Hook: "12 January 2026. Fatehpur hit −0.4 °C. Rameshwar's mustard was flowering." Map + persona card | P4 |
 | 0:20–0:40 | Vikas sets up the field on his phone: setup page → Telegram link → bot says "आपका खेत जुड़ गया" | P3 + P4 |
-| 0:40–1:20 | Replay 25–26 Jan 2026: forecast curve dips below 0 °C, "coldest 05:00", "irrigate before 22:00", Hindi voice note plays; observed −1.4 °C appears with the error band | P3 + P1 |
+| 0:40–1:20 | Replay 25–26 Jan 2026 (model v2.1): canopy curve dips to about −1.1 °C, "coldest 05:00", 73 % chance of frost → HIGH, "irrigate before 21:00", Hindi voice note plays; the observed marker is ERA5's 2 m minimum (3.3 °C, a 9 km grid that runs warm on clear calm nights); say that the Met Centre station read 0.1 °C that morning | P3 + P1 |
 | 1:20–1:40 | Tonight, live: today's real run for Fatehpur | P3 |
 | 1:40–2:25 | AWS on screen: EventBridge schedules → Step Functions graph (green, with a retry) → DynamoDB item → Polly MP3 in S3 → Bedrock guard rejecting an invented number → CloudWatch dashboard | P2 + P4 |
 | 2:25–2:45 | The model in 20 s: ΔT diagram, backtest chart, hits/misses table | P1 |

@@ -46,7 +46,7 @@ export default function NightReadout({
   return (
     <section
       aria-label={t("coldestAt")}
-      className="relative overflow-hidden rounded-2xl bg-[#050914]/55 p-5 text-white shadow-lg ring-1 ring-white/10 backdrop-blur-md sm:p-6"
+      className="night-readout relative overflow-hidden rounded-2xl p-5 shadow-lg ring-1 ring-white/10 sm:p-6"
     >
       <div className="relative z-10 grid gap-6 sm:grid-cols-[1.4fr_1fr] sm:items-end">
         <div>
@@ -82,11 +82,11 @@ export default function NightReadout({
         </div>
 
         <dl className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-[#050914]/60 p-3 ring-1 ring-white/10 backdrop-blur-sm">
+          <div className="rounded-xl bg-white/90 p-3 ring-1 ring-white/10 backdrop-blur-sm">
             <dt className={label}>{t("frostChance")}</dt>
             <dd className="mt-1 font-mono text-2xl tabular-nums">{frostChancePct}%</dd>
           </div>
-          <div className="rounded-xl bg-[#050914]/60 p-3 ring-1 ring-white/10 backdrop-blur-sm">
+          <div className="rounded-xl bg-white/90 p-3 ring-1 ring-white/10 backdrop-blur-sm">
             <dt className={label}>{t("frostHours")}</dt>
             <dd className="mt-1 font-mono text-2xl tabular-nums">{frostHours}</dd>
           </div>

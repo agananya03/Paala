@@ -42,6 +42,8 @@ def lambda_handler(event, context):
     fields = []
     for item in _scan_active():
         field = _plain(item)
+        field.pop("telegramCode", None)
+        field.pop("ownerId", None)
         field["runId"] = f"r_{stamp}_{field['fieldId']}"
         fields.append(field)
 

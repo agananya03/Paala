@@ -1,11 +1,13 @@
 """Model parameters and fixed thresholds.
 
 dTmax / w0 / soilBlend are ESTIMATES from literature ranges (canopy 2-4 C below screen temperature on
-clear calm nights); bias / sigma are MEASURED (model/notebooks/backtest.ipynb) and apply only near Fatehpur, see params_for(). Bump `version` whenever
-a number here changes.
+clear calm nights). bias / sigma: without explicit params, run() computes them per night from the fitted
+v2 correction (correction.py, correction_v2.json: 23 IMD stations, 2017-25); DEFAULT keeps the v1
+values (Fatehpur, 15 nights) and is used only when params are passed explicitly. Bump `version`
+whenever a number here changes.
 """
 import math
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 from datetime import timedelta, timezone
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -27,14 +29,7 @@ class Params:
         return asdict(self)
 
 
-DEFAULT = Params()
-
-# The measured bias belongs to the place it was measured. Fatehpur sits in a cold pocket ~3.6 C below the
-# forecast grid; applying that to a field in Punjab would invent frost. Outside the radius: no bias, and a
-# wider sigma for the unknown local bias: sqrt(1.71^2 + 0.5^2 + 1.0^2) ~ 2.0 (an assumption, not measured).
-CALIBRATION_SITE = (27.99, 74.95)        # Fatehpur (Sikar), where the 15 observed nights come from
-CALIBRATION_RADIUS_KM = 25.0             # ~2-3 forecast grid cells: same grid bias, same plain
-UNCALIBRATED_SIGMA = 2.0
+DEFAULT = Params()          # v1 constants; run() replaces bias / sigma / version per night (correction.py)
 
 
 def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -45,16 +40,13 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * 6371.0 * math.asin(math.sqrt(a))
 
 
-def params_for(lat: float, lon: float, p: Params = DEFAULT) -> Params:
-    """Calibrated params near the calibration site; elsewhere bias 0 and the wider uncalibrated sigma."""
-    if distance_km(lat, lon, *CALIBRATION_SITE) <= CALIBRATION_RADIUS_KM:
-        return p
-    return replace(p, bias=0.0, sigma=max(p.sigma, UNCALIBRATED_SIGMA))
+SIGMA_MEMBER = 0.8          # C, per-member kernel with explicit params; the floor of the v2 kernel
 
-SIGMA_MEMBER = 0.8          # C, per-member sigma when the ensemble carries the spread
-
-# risk levels (risk = pFrostNight x stage weight); checked from the top
-LEVELS = (("HIGH", 0.5), ("MEDIUM", 0.3), ("LOW", 0.1))
+# risk levels (risk = pFrostNight x stage weight); checked from the top. MEDIUM is where Paala advises
+# irrigation: 0.2 from the cost-loss analysis (model/tools/decision_value_report.md): money alone says
+# act above ~0.09, water and trust costs push it up; 0.2 stays near the best value for both and gives ~1.5
+# false alarms per field-winter (0.09: ~3.8). Was 0.3 until v2.1 (caught 43 % of frost nights, 0.2: 62 %).
+LEVELS = (("HIGH", 0.5), ("MEDIUM", 0.2), ("LOW", 0.1))
 ONSET_P = 0.3               # frostOnset = first hour with p >= this
 
 # night window: 18:00 on `night` -> 09:00 next day, 16 hourly rows
@@ -64,6 +56,13 @@ NIGHT_HOURS = 16
 # action
 LATEST_START_CAP_HOUR = 22  # never advise starting irrigation later than 22:00
 ONSET_LEAD_HOURS = 4        # start at least 4 h before frost onset (rule of thumb, see docs/model.md)
+
+# soil-preparation outlook: the nights after tonight looked at (1 = tomorrow night). FAO, Frost Protection
+# (2005) ch. 6: wet dry soil "a day or two early" before a frost night so it drains; moist (not saturated)
+# soil stores and conducts more of the day's heat. The forecasts for these nights are 2 and 3 days old at
+# the 16:30 decision, and correction.py widens the spread for that (lead_time_by_day).
+OUTLOOK_NIGHTS = (1, 2)
+PREPARE_LEVELS = ("MEDIUM", "HIGH")    # an outlook night at these levels triggers PREPARE_SOIL
 
 # staleness
 STALE_AFTER_HOURS = 6

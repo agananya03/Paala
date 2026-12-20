@@ -1,7 +1,8 @@
 version = 0.1
 
 [default.build.parameters]
-# numpy for linux/arm64 + python3.12 (this laptop has 3.11): build inside the Lambda image
+# No container needed for numpy: sam build downloads the manylinux aarch64 cp312 wheel for ModelFn itself
+# (aws-lambda-builders python_pip). It does need Python 3.12 on PATH; use_container = true if you lack it.
 use_container = false
 
 [default.deploy.parameters]

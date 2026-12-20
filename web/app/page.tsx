@@ -4,109 +4,95 @@ import Link from "next/link";
 import { useLanguage } from "../lib/i18n";
 import FrostIntro from "../components/intro/FrostIntro";
 import { useIntroGate } from "../components/intro/useIntroGate";
-import LevelBadge from "../components/LevelBadge";
-import { canopyTempAt, clockLabel, formatCelsius } from "../lib/introTimeline";
-
-/** Example "Tonight" readout, same numbers as the mock dashboard (coldest 05:00, −0.9 °C). */
-function HeroExample() {
-  const { t } = useLanguage();
-  const coldest = canopyTempAt(12);
-  return (
-    <div className="glass p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <p className="hud-label">
-          {t("homeExample")} · {t("tonightTitle")}
-        </p>
-        <LevelBadge level="HIGH" />
-      </div>
-      <p className="mt-4 hud-label">{t("coldestAt")}</p>
-      <p className="mt-1 flex flex-wrap items-baseline gap-x-4 font-mono text-4xl tabular-nums">
-        <span>{clockLabel(12)}</span>
-        <span className="text-[#a8e1ff]">{formatCelsius(coldest)}</span>
-      </p>
-      <p className="mt-1 text-sm text-white/70">
-        {t("canopyTemp")} · {t("nearCrop")}
-      </p>
-      <div className="relative mt-5 h-1.5 rounded-full bg-white/10" aria-hidden="true">
-        <div className="absolute inset-y-0 left-0 w-[91%] rounded-full" style={{ background: "linear-gradient(90deg, #f2c230, #a8e1ff)" }} />
-        <div className="absolute -top-1 h-3.5 w-px bg-white/80" style={{ left: "83%" }} />
-      </div>
-      <div className="glass-advice mt-5 rounded-xl px-4 py-3 shadow-none">
-        <p className="hud-label text-emerald-200/80">{t("advice")}</p>
-        <p className="mt-1 font-semibold">
-          {t("irrigateLight")} 22:00
-        </p>
-      </div>
-    </div>
-  );
-}
+import MyFields from "../components/MyFields";
+import { LocalWeather, useLocalWeather } from "../components/LocalWeather";
+import { configured } from "../lib/session";
+import Icon from "../components/Icon";
 
 export default function LandingPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const hi = lang === "hi";
+  const preview = process.env.NODE_ENV === "development" && !configured;
   const intro = useIntroGate();
+  const weather = useLocalWeather();
+  const shortcuts = [
+    ["/area", "map", hi ? "गाँव के पास देखें" : "Check my village", hi ? "नक्शे पर जगह चुनें" : "Choose a spot on the map"],
+    ["/guide", "guide", hi ? "सरसों को कैसे बचाएँ?" : "Protect my mustard", hi ? "पाले से पहले और बाद में" : "Before and after frost"],
+    ["/help", "fields", hi ? "सूचना कैसे मिलेगी?" : "Get frost alerts", hi ? "फ़ोन और Telegram की मदद" : "Calls and Telegram help"],
+  ] as const;
   return (
     <>
-    {!intro.hidden && <FrostIntro onSeen={intro.markSeen} />}
-    <div id="home" className="scroll-mt-4 space-y-10 py-4">
-      <section className="grid items-center gap-8 py-6 text-white md:grid-cols-[1.35fr_1fr] md:py-12">
-        <div className="night-text">
-        <p className="hud-label mb-4 text-[#a8e1ff]">❄ {t("tagline")}</p>
-        <h1 id="home-heading" tabIndex={-1} className="max-w-2xl text-3xl font-bold leading-tight outline-none sm:text-5xl">{t("heroPitch")}</h1>
-        <div className="mt-8 flex flex-col gap-3 [text-shadow:none] sm:flex-row">
-          <Link
-            href="/setup"
-            className="rounded-xl bg-white px-5 py-3 text-center font-semibold text-emerald-900 shadow hover:bg-lime-50"
-          >
-            {t("setUpField")}
-          </Link>
-          <Link
-            href="/replay"
-            className="rounded-xl border border-white/40 bg-[#050914]/40 px-5 py-3 text-center font-semibold text-white backdrop-blur hover:bg-white/10"
-          >
-            {t("seeRealFrostNight")}
-          </Link>
-        </div>
-        </div>
-        <HeroExample />
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <div className="glass p-5">
-          <h2 className="text-lg font-semibold text-white">{t("tonightTitle")}</h2>
-          <p className="mt-2 text-sm leading-6 text-white/70">{t("chartTitle")}</p>
-        </div>
-        <div className="glass p-5">
-          <h2 className="text-lg font-semibold text-white">{t("linkTelegram")}</h2>
-          <p className="mt-2 text-sm leading-6 text-white/70">{t("telegramHint")}</p>
-        </div>
-        <div className="glass p-5">
-          <h2 className="text-lg font-semibold text-white">{t("replayTitle")}</h2>
-          <p className="mt-2 text-sm leading-6 text-white/70">{t("replayIntro")}</p>
-        </div>
-      </section>
-
-      <section className="glass-warn p-6">
-        <h2 className="text-lg font-semibold text-amber-100">{t("whatNotTitle")}</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-amber-50/90 marker:text-amber-300">
-          <li>{t("whatNot1")}</li>
-          <li>{t("whatNot2")}</li>
-          <li>{t("whatNot3")}</li>
-        </ul>
-      </section>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="night-text text-xs leading-5 text-white/70">{t("poweredBy")}</p>
-        {intro.hidden && (
-          <button
-            type="button"
-            onClick={intro.replay}
-            className="self-start text-xs font-medium text-[#a8e1ff] underline underline-offset-4 hover:text-white"
-          >
-            ↺ {t("introReplay")}
-          </button>
-        )}
+      {!intro.hidden && <FrostIntro onSeen={intro.markSeen} />}
+      <div id="home" className="space-y-6">
+        <MyFields />
+        <section className="weather-panorama" aria-labelledby="home-heading">
+          <div className="panorama-inner">
+            <div className="forecast-tools">
+              <h1 id="home-heading" tabIndex={-1}>{hi ? "आज रात का मौसम" : "Tonight’s forecast"}</h1>
+              <button type="button" onClick={intro.replay} aria-label={hi ? "3D परिचय देखें" : "Watch the field tour in 3D"}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.5 14 8 3 14.5Z" /></svg>
+                {hi ? "3D परिचय" : "3D tour"}
+              </button>
+            </div>
+            <LocalWeather weather={weather} featured />
+            <div className="source-line">
+              <span>{hi ? "हवा का तापमान · °C · भारतीय समय" : "Air temperature · °C · India time"}</span>
+              <a href="https://open-meteo.com/">Open-Meteo ↗</a>
+            </div>
+          </div>
+        </section>
+        <section className="field-invite">
+          <div className="field-portrait" aria-hidden="true" />
+          <div className="field-story">
+            <span className="folio">{hi ? "फसल की देखभाल" : "Crop care"}</span>
+            <h2>{hi ? "मेरी फसल पर पाला पड़ेगा?" : "Could frost affect my crop?"}</h2>
+            <p>{hi ? "अपना खेत और फसल जोड़ें। फिर आज रात की सलाह पढ़ें या सुनें।" :
+              "Add your field and crop to read or hear tonight’s advice."}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link className="farm-primary" href="/setup">
+              {t("setUpField")} <Icon name="arrow" />
+            </Link>
+            {preview && (
+              <Link className="text-sm font-semibold underline text-emerald-900" href="/demo">
+                {hi ? "फतेहपुर का उदाहरण देखें" : "See a Fatehpur example"}
+              </Link>
+            )}
+          </div>
+          </div>
+        </section>
+        <section className="friendly-steps" aria-labelledby="how-paala">
+          <h2 id="how-paala">{t("homeHowTitle")}</h2>
+          <ol>
+            <li>
+              <span aria-hidden="true">📍</span>
+              <div><strong>{t("homeHow1Title")}</strong><p>{t("homeHow1Body")}</p></div>
+            </li>
+            <li>
+              <span aria-hidden="true">🌙</span>
+              <div><strong>{t("homeHow2Title")}</strong><p>{t("homeHow2Body")}</p></div>
+            </li>
+            <li>
+              <span aria-hidden="true">🔔</span>
+              <div><strong>{t("homeHow3Title")}</strong><p>{t("homeHow3Body")}</p></div>
+            </li>
+          </ol>
+        </section>
+        <nav className="farm-links" aria-label={t("homeExploreTitle")}>
+          {shortcuts.map(([href, icon, title, hint]) => (
+            <Link key={href} href={href}>
+              <i className={`plate plate-${icon}`} aria-hidden="true" />
+              <span className="flex-1"><strong className="block text-lg">{title}</strong>{hint}</span>
+              <Icon name="arrow" />
+            </Link>
+          ))}
+        </nav>
+        <details className="home-note">
+          <summary>{t("whatNotTitle")}</summary>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>{t("whatNot1")}</li><li>{t("whatNot2")}</li><li>{t("whatNot3")}</li>
+          </ul>
+        </details>
       </div>
-    </div>
     </>
   );
 }

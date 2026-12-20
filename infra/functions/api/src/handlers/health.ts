@@ -30,14 +30,11 @@ export async function getHealth(_request: ParsedRequest, deps: ApiDependencies):
   if (!latest) {
     return jsonResponse(200, { ok: true, lastLiveRun: null });
   }
-  const output = parsedOutput(latest);
   return jsonResponse(200, {
     ok: true,
     lastLiveRun: {
-      runId: latest.runId,
       night: latest.night,
       issuedAt: latestIssuedAt || null,
-      level: latest.level || (output && (output.summary as Record<string, unknown> | undefined)?.level) || null,
     },
   });
 }

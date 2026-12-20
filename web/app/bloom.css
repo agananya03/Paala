@@ -1,0 +1,450 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   "Bloom" look, opt-in. Active only under <html data-look="bloom"> (the ✳ switch,
+   or ?look=bloom / ?look=classic). The default look never reads this file's rules.
+
+   Same visual language as the team's ProofOfIntent projects (poi-xoxo, poi-checkout-firewall):
+   a near-black canvas with ONE light, slabs of dark glass lit along their top edge, HUD corner
+   brackets, gradient headline lettering, spaced mono labels and glowing outlined pills.
+   For Paala the light is mustard bloom instead of ice, the grid floor becomes crop rows under
+   a dusk horizon, and colour still only means something:
+     mustard = act / caution · lime = safe, advice · ice = temperature, info · coral = danger.
+   Farmers first: body text stays warm white on near-black (AAA), buttons ≥ 48 px, Hindi keeps
+   normal spacing and a looser line height, and all motion stops under prefers-reduced-motion.
+   It sits on the dark palette, so every dark-mode contrast fix still applies underneath.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:root[data-look="bloom"] {
+  color-scheme: dark;
+  --b-canvas: #04050b;
+  --b-panel: #0a0d17;
+  --b-raised: #10141f;
+  --b-line: #1d2335;
+  --b-ink: #f4f2ec;
+  --b-muted: #a2a7b9;
+  --b-faint: #6a7086;
+  --b-light: #ffcf3d;                       /* the one light: mustard bloom */
+  --b-light-rgb: 255, 207, 61;
+  --b-lime: #c8f25f;
+  --b-ice: #9be7ff;
+  --b-coral: #ff5d73;
+  --b-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+
+  /* Feed the shared palette so every page picks the look up. */
+  --farm-paper: var(--b-canvas);
+  --farm-ink: var(--b-ink);
+  --farm-muted: var(--b-muted);
+  --farm-panel: var(--b-panel);
+  --farm-soft: var(--b-raised);
+  --farm-line: var(--b-line);
+  --farm-blue: var(--b-ice);
+  --farm-green: var(--b-lime);
+  --farm-gold: var(--b-light);
+  --farm-red: var(--b-coral);
+  --farm-hero: var(--b-panel);
+  --farm-float: #0a0d17f0;
+  --farm-focus: var(--b-light);
+  --hero-fade: #0a0d17ee;
+  --field-veil: linear-gradient(#04050bee, #04050bb8);
+  --tour-top: linear-gradient(#04050beb, #04050baa 55%, transparent);
+  --tour-bottom: linear-gradient(#04050bee, transparent);
+  --tour-sky: radial-gradient(90% 60% at 50% 110%, #3a2318 0%, #04050b 70%);
+  --pollen: var(--b-light);
+  --accent: var(--b-light);
+  --folio-paper: var(--b-canvas);
+  --folio-rule: var(--b-line);
+  --folio-muted: var(--b-muted);
+  --chart-ink: 244, 242, 236;
+  --chart-air: #b4bacb;
+  --chart-crop: var(--b-light);
+  --chart-ice: var(--b-ice);
+  --chart-observed: var(--b-coral);
+}
+
+/* ── Stage: night canvas, dusk horizon, first stars ─────────────────────── */
+:root[data-look="bloom"] body {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 12%, #ffffffb3, transparent),
+    radial-gradient(1px 1px at 31% 26%, #ffffff80, transparent),
+    radial-gradient(1.5px 1.5px at 52% 8%, #ffffff99, transparent),
+    radial-gradient(1px 1px at 70% 19%, #ffffff73, transparent),
+    radial-gradient(1.5px 1.5px at 88% 10%, #ffffffa6, transparent),
+    radial-gradient(60% 42% at 50% 112%, rgba(255, 140, 66, .26), transparent 70%),
+    radial-gradient(45% 30% at 50% 104%, rgba(var(--b-light-rgb), .16), transparent 70%),
+    radial-gradient(40% 30% at 85% 0%, rgba(155, 231, 255, .06), transparent 70%),
+    var(--b-canvas);
+  background-attachment: fixed;
+  color: var(--b-ink);
+}
+/* Crop rows running to the horizon (the projects' grid floor, as a field at night). */
+:root[data-look="bloom"] body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46vh;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--b-light-rgb), .22) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(0deg, rgba(var(--b-light-rgb), .12) 0 1px, transparent 1px 56px);
+  transform: perspective(520px) rotateX(64deg) scale(1.9);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 78%);
+  mask-image: linear-gradient(to top, #000 0%, transparent 78%);
+  animation: bloom-rows 9s linear infinite;
+}
+@keyframes bloom-rows { to { background-position: 0 56px, 0 56px; } }
+/* Film grain */
+:root[data-look="bloom"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: .045;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+:root[data-look="bloom"] body:has(#home),
+:root[data-look="bloom"] .reading-bg,
+:root[data-look="bloom"] body:has(#home) .intro-bleed { background: transparent; }
+:root[data-look="bloom"] ::selection { background: rgba(var(--b-light-rgb), .35); color: #fff; }
+:root[data-look="bloom"] :focus-visible { outline: 2px solid var(--b-light); outline-offset: 3px; }
+
+/* ── Top strip (the projects' monitor strip) ────────────────────────────── */
+:root[data-look="bloom"] body .farm-header {
+  position: sticky;
+  top: 0;
+  background: transparent;
+  border: 0;
+  padding: 10px clamp(10px, 3vw, 28px) 0;
+}
+:root[data-look="bloom"] .farm-header .farm-bar {
+  max-width: 1240px;
+  padding: 7px 8px 7px 14px;
+  border-radius: 999px;
+  background: rgba(8, 11, 20, .66);
+  border: 1px solid rgba(var(--b-light-rgb), .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 50px -30px #000;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--b-ink);
+}
+:root[data-look="bloom"] .brand-mark { font-weight: 800; letter-spacing: -.04em; }
+:root[data-look="bloom"] .brand-mark svg {
+  background: radial-gradient(circle at 50% 120%, #ffe08a, var(--b-light) 55%, #c98d00);
+  color: #0b0b0b;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(var(--b-light-rgb), .6), 0 0 26px -4px rgba(var(--b-light-rgb), .8);
+}
+:root[data-look="bloom"] .farm-nav { background: transparent; }
+:root[data-look="bloom"] .farm-nav a { min-height: 44px; color: var(--b-muted); border: 1px solid transparent; }
+:root[data-look="bloom"] .farm-nav a:lang(en) { font-family: var(--b-mono); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; }
+:root[data-look="bloom"] .farm-nav a:hover { color: var(--b-ink); background: rgba(255, 255, 255, .04); }
+:root[data-look="bloom"] .farm-nav a[aria-current] {
+  color: #fff;
+  background: rgba(var(--b-light-rgb), .12);
+  border-color: rgba(var(--b-light-rgb), .55);
+  box-shadow: 0 0 24px -8px rgba(var(--b-light-rgb), .8);
+}
+:root[data-look="bloom"] .farm-header :is(.farm-menu, .look-toggle) {
+  border-radius: 999px;
+  border-color: rgba(var(--b-light-rgb), .18);
+  background: rgba(8, 11, 20, .7);
+}
+:root[data-look="bloom"] .farm-bar [aria-pressed=true] {
+  color: #fff;
+  background: rgba(var(--b-light-rgb), .14);
+  box-shadow: inset 0 0 0 1px rgba(var(--b-light-rgb), .6);
+}
+:root[data-look="bloom"] .farm-bar [aria-pressed=false] { color: var(--b-muted); }
+:root[data-look="bloom"] .farm-bar .look-toggle[aria-pressed=true] {
+  color: var(--b-light);
+  box-shadow: inset 0 0 0 1px rgba(var(--b-light-rgb), .6), 0 0 22px -6px rgba(var(--b-light-rgb), .9);
+}
+:root[data-look="bloom"] .theme-toggle { display: none; }   /* Bloom is night-only */
+:root[data-look="bloom"] #site-menu .glass {
+  background: linear-gradient(180deg, rgba(10, 19, 30, .96), rgba(5, 8, 15, .97));
+  border: 1px solid rgba(var(--b-light-rgb), .16);
+  border-radius: 24px;
+}
+:root[data-look="bloom"] #site-menu a[aria-current] { color: var(--b-light); }
+
+/* ── Type ───────────────────────────────────────────────────────────────── */
+/* Headlines: white falling into mustard light. The gradient paints only inside the text box,
+   so Hindi gets a looser line height to keep its matras inside it. */
+:root[data-look="bloom"] main :is(h1, h2) {
+  background: linear-gradient(180deg, #ffffff 0%, #fff3cf 55%, rgba(var(--b-light-rgb), .62) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-wrap: balance;
+  padding-block: .06em;
+}
+:root[data-look="bloom"] main h1 { font-weight: 800; line-height: 1.16; }
+:root[data-look="bloom"] main h1:lang(en) { line-height: .98; letter-spacing: -.045em; }
+:root[data-look="bloom"] main h2 { font-weight: 750; line-height: 1.25; }
+:root[data-look="bloom"] main h2:lang(en) { line-height: 1.08; letter-spacing: -.03em; }
+:root[data-look="bloom"] main h3 { color: var(--b-ink); }
+/* Eyebrows: spaced mono capitals (English); plain bold Hindi, which has no capitals. */
+:root[data-look="bloom"] :is(.folio, main .hud-label, #site-menu .menu-heading) { color: rgba(var(--b-light-rgb), .85); }
+:root[data-look="bloom"] :is(.folio, main .hud-label, #site-menu .menu-heading):lang(en) {
+  font-family: var(--b-mono);
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+}
+:root[data-look="bloom"] .folio::before {
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--b-light));
+  box-shadow: 0 0 10px rgba(var(--b-light-rgb), .9);
+}
+:root[data-look="bloom"] main a:not([class]) { color: var(--b-ink); text-decoration-color: rgba(var(--b-light-rgb), .7); text-underline-offset: 4px; }
+:root[data-look="bloom"] main a:not([class]):hover { color: var(--b-light); }
+:root[data-look="bloom"] :is(.page-intro, .technical-brief > header) { border-bottom-color: var(--b-line); }
+
+/* ── Vault panels: dark glass slabs lit along the top edge ──────────────── */
+:root[data-look="bloom"] main :is(.glass, .glass-info, .glass-advice, .glass-warn, .glass-error) {
+  position: relative;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(12, 17, 28, .92), rgba(6, 9, 16, .94));
+  border: 1px solid rgba(var(--b-light-rgb), .11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 30px 80px -40px rgba(0, 0, 0, .95);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-look="bloom"] main :is(.glass, .glass-info, .glass-advice, .glass-warn, .glass-error)::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto 12%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--b-edge, rgba(var(--b-light-rgb), .7)), transparent);
+}
+/* Tones keep their meaning and glow in their own colour. */
+:root[data-look="bloom"] main .glass-advice {
+  --b-edge: rgba(200, 242, 95, .9);
+  border-color: rgba(200, 242, 95, .32);
+  box-shadow: inset 0 1px 0 rgba(200, 242, 95, .2), 0 30px 90px -40px rgba(200, 242, 95, .35);
+}
+:root[data-look="bloom"] main .glass-warn {
+  --b-edge: rgba(var(--b-light-rgb), .95);
+  border-color: rgba(var(--b-light-rgb), .38);
+  box-shadow: inset 0 1px 0 rgba(var(--b-light-rgb), .22), 0 30px 90px -40px rgba(var(--b-light-rgb), .4);
+}
+:root[data-look="bloom"] main .glass-info {
+  --b-edge: rgba(155, 231, 255, .85);
+  border-color: rgba(155, 231, 255, .26);
+  box-shadow: inset 0 1px 0 rgba(155, 231, 255, .16), 0 30px 90px -40px rgba(155, 231, 255, .3);
+}
+:root[data-look="bloom"] main .glass-error {
+  --b-edge: rgba(255, 93, 115, .95);
+  border-color: rgba(255, 93, 115, .4);
+  box-shadow: inset 0 1px 0 rgba(255, 93, 115, .25), 0 30px 90px -40px rgba(255, 60, 90, .45);
+}
+/* Decision cards (advice, caution, danger) get specimen-frame corner brackets. */
+:root[data-look="bloom"] main :is(.glass-advice, .glass-warn, .glass-error)::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  --l: 16px;
+  --c: var(--b-edge);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--l) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 1px var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 1px var(--l) no-repeat;
+}
+/* A frost warning breathes: its lit edge pulses. */
+:root[data-look="bloom"] main :is(.glass-warn, .glass-error)::before { animation: bloom-edge 2.4s ease-in-out infinite; }
+@keyframes bloom-edge { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+/* Link cards lift and catch the light. */
+:root[data-look="bloom"] main a:is(.glass, .glass-info, .glass-advice) { transition: transform .2s, border-color .2s, box-shadow .2s; }
+:root[data-look="bloom"] main a:is(.glass, .glass-info, .glass-advice):hover {
+  transform: translateY(-3px);
+  border-color: rgba(var(--b-light-rgb), .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 0 40px -12px rgba(var(--b-light-rgb), .55), 0 30px 80px -40px #000;
+}
+
+/* ── Pills: lit outlines, not solid slabs ───────────────────────────────── */
+:root[data-look="bloom"] .farm-primary {
+  min-height: 54px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--b-light-rgb), .7);
+  background: rgba(var(--b-light-rgb), .13);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 34px -8px rgba(var(--b-light-rgb), .8);
+  transition: background .2s, border-color .2s, box-shadow .2s, transform .2s;
+}
+:root[data-look="bloom"] .farm-primary:lang(en) { font-family: var(--b-mono); font-size: .86rem; letter-spacing: .14em; text-transform: uppercase; }
+:root[data-look="bloom"] .farm-primary:hover {
+  border-color: var(--b-light);
+  background: rgba(var(--b-light-rgb), .22);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 0 48px -6px rgba(var(--b-light-rgb), 1);
+}
+:root[data-look="bloom"] main .glass-button {
+  min-height: 48px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--b-light-rgb), .2);
+  background: rgba(8, 12, 20, .75);
+  color: var(--b-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+:root[data-look="bloom"] main .glass-button:is(:hover:not(:disabled), [aria-pressed=true]) {
+  border-color: rgba(var(--b-light-rgb), .7);
+  background: rgba(var(--b-light-rgb), .14);
+  color: #fff;
+  box-shadow: 0 0 28px -8px rgba(var(--b-light-rgb), .85);
+}
+:root[data-look="bloom"] main :is(.glass-input, input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
+  min-height: 48px;
+  border-radius: 14px;
+  background-color: rgba(3, 5, 10, .7);
+  border: 1px solid rgba(var(--b-light-rgb), .18);
+  color: var(--b-ink);
+}
+:root[data-look="bloom"] main :is(.glass-input, input, select, textarea):focus-visible {
+  outline: none;
+  border-color: rgba(var(--b-light-rgb), .6);
+  box-shadow: 0 0 0 3px rgba(var(--b-light-rgb), .14);
+}
+:root[data-look="bloom"] main :is(input[type=range], input[type=checkbox], input[type=radio]) { accent-color: var(--b-light); }
+
+/* ── Data ───────────────────────────────────────────────────────────────── */
+:root[data-look="bloom"] main table { font-variant-numeric: tabular-nums; }
+:root[data-look="bloom"] main thead th { color: var(--b-faint); font-weight: 500; }
+:root[data-look="bloom"] main thead th:lang(en) { font-family: var(--b-mono); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
+:root[data-look="bloom"] main tbody tr { transition: background .15s; }
+:root[data-look="bloom"] main tbody tr:hover { background: rgba(var(--b-light-rgb), .045); }
+:root[data-look="bloom"] main :is(td, th) { border-color: var(--b-line); }
+
+/* ── Pictures: Bloom swaps the photos for its own night artwork (public/bloom/*.svg) ── */
+:root[data-look="bloom"] :is(.page-photo, .field-portrait, .forecast-photo, .report-photo, .plate) {
+  border-radius: 22px;
+  background-color: var(--b-canvas);
+  background-size: cover;
+  background-position: center;
+  filter: none;
+  box-shadow: 0 0 0 1px rgba(var(--b-light-rgb), .16), 0 30px 80px -40px #000, 0 0 60px -30px rgba(var(--b-light-rgb), .5);
+}
+/* Matched to what each card asks: "will frost hit my crop?" gets the crystal, "how will I hear?" the phone. */
+:root[data-look="bloom"] :is(.plate-farmer, #home .plate-fields) { background-image: url("/bloom/farmer.svg"); }
+:root[data-look="bloom"] :is(.plate-frost, .field-portrait) { background-image: url("/bloom/frost.svg"); }
+:root[data-look="bloom"] :is(.plate-land, #home .plate-map) { background-image: url("/bloom/land.svg"); }
+:root[data-look="bloom"] :is(.plate-mustard, #home .plate-guide) { background-image: url("/bloom/mustard.svg"); }
+:root[data-look="bloom"] .plate-dusk { background-image: url("/bloom/dusk.svg"); background-position: center 75%; }
+:root[data-look="bloom"] .plate-mist { background-image: url("/bloom/mist.svg"); }
+:root[data-look="bloom"] #home .weather-panorama {
+  background: var(--b-canvas) url("/bloom/dusk.svg") center 72% / cover no-repeat;
+  box-shadow: 0 0 0 1px rgba(var(--b-light-rgb), .14), 0 40px 100px -50px #000;
+}
+
+/* ── Footer: a quiet line ───────────────────────────────────────────────── */
+:root[data-look="bloom"] .site-end { border-top: 1px solid var(--b-line); color: var(--b-faint); }
+:root[data-look="bloom"] .site-end a { color: var(--b-muted); }
+:root[data-look="bloom"] .site-end a:hover { color: var(--b-light); }
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────── */
+:root[data-look="bloom"] { scrollbar-color: #2a3147 transparent; scrollbar-width: thin; }
+
+/* The look switch itself (in both looks; shape follows each look's header buttons). */
+.look-toggle { width: 44px; height: 44px; padding: 0; flex: none; }
+.look-toggle svg { width: 20px; height: 20px; }
+
+/* ── Phones and tablets: the menu becomes a floating dock ───────────────────
+   journal.css turns .farm-nav into a fixed bottom bar. A backdrop-filter on the strip would
+   trap that fixed bar inside it, so the strip is solid here and the dock blurs on its own. */
+@media (max-width: 960px) {
+  :root[data-look="bloom"] body .farm-header { padding: 8px 8px 0; }
+  :root[data-look="bloom"] .farm-header .farm-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(8, 11, 20, .96);
+    padding: 6px 8px 6px 12px;
+    gap: 8px;
+  }
+  :root[data-look="bloom"] .farm-header .farm-nav {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 6px;
+    border-radius: 24px;
+    border: 1px solid rgba(var(--b-light-rgb), .18);
+    background: rgba(8, 11, 20, .82);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 50px -20px #000;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  :root[data-look="bloom"] .farm-header .farm-nav a,
+  :root[data-look="bloom"] .farm-header .farm-nav a:hover {
+    min-height: 52px;
+    border-radius: 18px;
+    background: transparent;
+    color: var(--b-muted);
+    box-shadow: none;
+    font-family: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  :root[data-look="bloom"] .farm-header .farm-nav a[aria-current] {
+    color: #fff;
+    background: rgba(var(--b-light-rgb), .12);
+    border-color: rgba(var(--b-light-rgb), .45);
+  }
+  :root[data-look="bloom"] .farm-header .farm-nav a[aria-current] svg { color: var(--b-light); }
+  :root[data-look="bloom"] .farm-header .farm-nav a[aria-current]::after { display: none; }
+  :root[data-look="bloom"] main { padding-bottom: 110px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="bloom"] body::before,
+  :root[data-look="bloom"] main :is(.glass-warn, .glass-error)::before { animation: none; }
+  :root[data-look="bloom"] * { transition: none !important; }
+  :root[data-look="bloom"] main a:hover, :root[data-look="bloom"] .farm-primary:hover { transform: none !important; }
+}
+
+/* Windows High Contrast drops backgrounds, so gradient-clipped headlines would vanish: use plain text. */
+@media (forced-colors: active) {
+  :root[data-look="bloom"] main :is(h1, h2) { background: none; color: CanvasText; }
+}
+
+/* ── Ask Paala in Bloom: a lit glass panel and a glowing mustard button ─── */
+:root[data-look="bloom"] .ask-fab {
+  background: rgba(var(--b-light-rgb), .14); color: #fff;
+  border: 1px solid rgba(var(--b-light-rgb), .7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 34px -6px rgba(var(--b-light-rgb), .85);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+:root[data-look="bloom"] .ask-fab svg { color: var(--b-light); }
+:root[data-look="bloom"] .ask-panel {
+  background: linear-gradient(180deg, rgba(12, 17, 28, .97), rgba(5, 8, 14, .98));
+  border: 1px solid rgba(var(--b-light-rgb), .2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 0 60px -20px rgba(var(--b-light-rgb), .45), 0 40px 100px -40px #000;
+}
+:root[data-look="bloom"] .ask-panel::before {
+  content: ""; position: absolute; inset: 0 12% auto 12%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--b-light), transparent);
+}
+:root[data-look="bloom"] .ask-head h2 {
+  background: linear-gradient(180deg, #fff, #fff3cf 55%, rgba(var(--b-light-rgb), .7));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-look="bloom"] .ask-head h2:lang(en) { letter-spacing: -.03em; }
+:root[data-look="bloom"] .ask-head p:lang(en) { font-family: var(--b-mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(var(--b-light-rgb), .8); }
+:root[data-look="bloom"] .ask-user { background: rgba(var(--b-light-rgb), .14); color: #fff; border: 1px solid rgba(var(--b-light-rgb), .45); }
+:root[data-look="bloom"] .ask-assistant { background: rgba(255, 255, 255, .035); border-color: var(--b-line); }
+:root[data-look="bloom"] .ask-meta small { color: var(--b-lime); }
+:root[data-look="bloom"] .ask-icon { border-color: rgba(var(--b-light-rgb), .22); }
+:root[data-look="bloom"] .ask-send:not(:disabled) { background: var(--b-light); color: #0b0b0b; box-shadow: 0 0 22px -4px rgba(var(--b-light-rgb), .9); }
+:root[data-look="bloom"] .ask-form input { border-radius: 999px; }
+@media (forced-colors: active) { :root[data-look="bloom"] .ask-head h2 { background: none; color: CanvasText; } }

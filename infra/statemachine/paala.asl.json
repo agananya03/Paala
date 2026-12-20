@@ -151,6 +151,16 @@
                   { "Variable": "$.model.data.stale", "BooleanEquals": false }
                 ],
                 "Next": "Notify"
+              },
+              {
+                "Comment": "Quiet tonight, risky night ahead: soil preparation (model outlook.prepare, live only).",
+                "And": [
+                  { "Variable": "$.mode", "StringEquals": "live" },
+                  { "Variable": "$.model.data.stale", "BooleanEquals": false },
+                  { "Variable": "$.model.data.outlook.prepare.type", "IsPresent": true },
+                  { "Variable": "$.model.data.outlook.prepare.type", "StringEquals": "PREPARE_SOIL" }
+                ],
+                "Next": "Notify"
               }
             ],
             "Default": "NoAlert"
@@ -199,18 +209,22 @@
           "RecordFailure": {
             "Type": "Task",
             "Comment": "One bad field never kills the Map: write a FAILED run and finish this iteration.",
-            "Resource": "arn:aws:states:::dynamodb:putItem",
+            "Resource": "arn:aws:states:::dynamodb:updateItem",
             "Parameters": {
               "TableName": "${RunsTableName}",
-              "Item": {
+              "Key": {
                 "fieldId": { "S.$": "$.field.fieldId" },
-                "runKey": { "S.$": "$.runKey" },
-                "runId": { "S.$": "$.runId" },
-                "mode": { "S.$": "$.mode" },
-                "night": { "S.$": "$.night" },
-                "level": { "S": "NONE" },
-                "status": { "S": "FAILED" },
-                "error": { "S.$": "States.JsonToString($.error)" }
+                "runKey": { "S.$": "$.runKey" }
+              },
+              "UpdateExpression": "SET runId=:r, #m=:m, night=:n, #l=:l, #s=:s, #e=:e",
+              "ExpressionAttributeNames": {"#m":"mode","#l":"level","#s":"status","#e":"error"},
+              "ExpressionAttributeValues": {
+                ":r": { "S.$": "$.runId" },
+                ":m": { "S.$": "$.mode" },
+                ":n": { "S.$": "$.night" },
+                ":l": { "S": "NONE" },
+                ":s": { "S": "FAILED" },
+                ":e": { "S.$": "States.JsonToString($.error)" }
               }
             },
             "ResultPath": null,

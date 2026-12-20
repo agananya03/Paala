@@ -24,7 +24,8 @@ class FakeFieldsTable:
         item = self.items.get(Key["fieldId"])
         return {"Item": copy.deepcopy(item)} if item else {}
 
-    def update_item(self, Key, UpdateExpression, ExpressionAttributeValues):
+    def update_item(self, Key, UpdateExpression, ExpressionAttributeValues, ConditionExpression):
+        assert "attribute_not_exists(telegramChatId)" in ConditionExpression
         if self.update_error:
             raise RuntimeError("ddb write down")
         self.updates.append((Key, UpdateExpression, ExpressionAttributeValues))
@@ -64,11 +65,12 @@ def event(text, chat_id=98765, secret="WEBHOOK-SECRET", headers=None, body_overr
 
 
 def test_valid_start_links_field_and_replies_in_hindi():
-    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "lang": "hi", "name": "Field"}})
+    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "telegramCode": "a" * 32, "lang": "hi", "name": "Field"}})
     transport = FakeTransport()
-    result = handle_update(event("/start f_7Kx2ab"), fields_table=table, ssm=FakeSSM(), transport=transport)
+    result = handle_update(event("/start f_7Kx2ab_" + "a" * 32), fields_table=table, ssm=FakeSSM(), transport=transport)
     assert result["statusCode"] == 200
-    assert table.updates == [({"fieldId": "f_7Kx2ab"}, "SET telegramChatId = :chat", {":chat": 98765})]
+    assert table.updates == [({"fieldId": "f_7Kx2ab"}, "SET telegramChatId = :chat REMOVE telegramCode",
+                              {":chat": 98765, ":code": "a" * 32})]
     assert table.items["f_7Kx2ab"]["telegramChatId"] == 98765
     assert len(transport.calls) == 1
     assert "आपका खेत जुड़ गया" in json.loads(transport.calls[0]["body"])["text"]
@@ -76,9 +78,9 @@ def test_valid_start_links_field_and_replies_in_hindi():
 
 
 def test_english_field_gets_english_reply():
-    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "lang": "en"}})
+    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "telegramCode": "a" * 32, "lang": "en"}})
     transport = FakeTransport()
-    handle_update(event("/start f_7Kx2ab"), fields_table=table, ssm=FakeSSM(), transport=transport)
+    handle_update(event("/start f_7Kx2ab_" + "a" * 32), fields_table=table, ssm=FakeSSM(), transport=transport)
     assert "Your field is linked" in json.loads(transport.calls[0]["body"])["text"]
 
 
@@ -92,7 +94,7 @@ def test_unknown_field_replies_without_update():
 
 
 def test_invalid_or_missing_field_link():
-    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "lang": "hi"}})
+    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "telegramCode": "a" * 32, "lang": "hi"}})
     transport = FakeTransport()
     result = handle_update(event("/start not-a-field"), fields_table=table, ssm=FakeSSM(), transport=transport)
     assert result["statusCode"] == 200
@@ -116,17 +118,17 @@ def test_non_start_message_is_acknowledged_without_reply():
 def test_missing_and_invalid_secret_return_401():
     table = FakeFieldsTable({})
     ssm = FakeSSM()
-    no_header = event("/start f_7Kx2ab", headers={})
+    no_header = event("/start f_7Kx2ab_" + "a" * 32, headers={})
     assert handle_update(no_header, fields_table=table, ssm=ssm)["statusCode"] == 401
-    wrong = event("/start f_7Kx2ab", secret="WRONG")
+    wrong = event("/start f_7Kx2ab_" + "a" * 32, secret="WRONG")
     assert handle_update(wrong, fields_table=table, ssm=ssm)["statusCode"] == 401
 
 
 def test_header_lookup_is_case_insensitive():
-    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "lang": "hi"}})
+    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "telegramCode": "a" * 32, "lang": "hi"}})
     transport = FakeTransport()
     result = handle_update(
-        event("/start f_7Kx2ab", headers={"X-Telegram-Bot-Api-Secret-Token": "WEBHOOK-SECRET"}),
+        event("/start f_7Kx2ab_" + "a" * 32, headers={"X-Telegram-Bot-Api-Secret-Token": "WEBHOOK-SECRET"}),
         fields_table=table,
         ssm=FakeSSM(),
         transport=transport,
@@ -136,13 +138,13 @@ def test_header_lookup_is_case_insensitive():
 
 def test_missing_webhook_secret_param_fails_closed():
     ssm = FakeSSM({"/paala/telegram/token": "BOT-TOKEN"})
-    assert handle_update(event("/start f_7Kx2ab"), fields_table=FakeFieldsTable(), ssm=ssm)["statusCode"] == 500
+    assert handle_update(event("/start f_7Kx2ab_" + "a" * 32), fields_table=FakeFieldsTable(), ssm=ssm)["statusCode"] == 500
 
 
 def test_base64_body_and_invalid_body():
-    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "lang": "hi"}})
+    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "telegramCode": "a" * 32, "lang": "hi"}})
     transport = FakeTransport()
-    raw = json.dumps({"message": {"chat": {"id": 5}, "text": "/start f_7Kx2ab"}})
+    raw = json.dumps({"message": {"chat": {"id": 5}, "text": "/start f_7Kx2ab_" + "a" * 32}})
     ev = event("", headers={"x-telegram-bot-api-secret-token": "WEBHOOK-SECRET"}, body_override=base64.b64encode(raw.encode()).decode())
     ev["isBase64Encoded"] = True
     result = handle_update(ev, fields_table=table, ssm=FakeSSM(), transport=transport)
@@ -154,12 +156,21 @@ def test_base64_body_and_invalid_body():
 def test_database_errors_return_500_without_raising():
     transport = FakeTransport()
     result = handle_update(
-        event("/start f_7Kx2ab"),
+        event("/start f_7Kx2ab_" + "a" * 32),
         fields_table=FakeFieldsTable(get_error=True),
         ssm=FakeSSM(),
         transport=transport,
     )
     assert result["statusCode"] == 500
-    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "lang": "hi"}}, update_error=True)
-    result2 = handle_update(event("/start f_7Kx2ab"), fields_table=table, ssm=FakeSSM(), transport=transport)
+    table = FakeFieldsTable({"f_7Kx2ab": {"fieldId": "f_7Kx2ab", "telegramCode": "a" * 32, "lang": "hi"}}, update_error=True)
+    result2 = handle_update(event("/start f_7Kx2ab_" + "a" * 32), fields_table=table, ssm=FakeSSM(), transport=transport)
     assert result2["statusCode"] == 500
+
+def test_bare_id_wrong_code_and_reused_code_cannot_link_a_field():
+    field = {"fieldId": "f_7Kx2ab", "telegramCode": "a" * 32}
+    for payload in ("f_7Kx2ab", "f_7Kx2ab_" + "b" * 32, "f_7Kx2ab_" + "a" * 32):
+        if payload.endswith("a" * 32):
+            field["telegramChatId"] = 1234
+        table = FakeFieldsTable({"f_7Kx2ab": field})
+        handle_update(event("/start " + payload), fields_table=table, ssm=FakeSSM(), transport=FakeTransport())
+        assert not table.updates

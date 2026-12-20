@@ -9,9 +9,14 @@ TESTS_DIR = Path(__file__).resolve().parent
 ALERTS_DIR = TESTS_DIR.parent
 REPO_ROOT = ALERTS_DIR.parent
 NOTIFY_DIR = ALERTS_DIR / "functions" / "notify"
+WEBHOOK_DIR = ALERTS_DIR / "functions" / "telegram_webhook"
 
 if str(NOTIFY_DIR) not in sys.path:
     sys.path.insert(0, str(NOTIFY_DIR))
+# checkin.py / checkin_send.py (the webhook handler itself is loaded by path in its tests,
+# because notify also has a handler.py)
+if str(WEBHOOK_DIR) not in sys.path:
+    sys.path.append(str(WEBHOOK_DIR))
 
 
 @pytest.fixture(scope="session")

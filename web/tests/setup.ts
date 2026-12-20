@@ -1,4 +1,9 @@
 import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach } from "vitest";
+
+// Unmount between tests; without vitest globals, Testing Library cannot do this by itself.
+afterEach(() => cleanup());
 
 class ResizeObserverMock {
   observe() {}

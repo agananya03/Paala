@@ -12,8 +12,8 @@ body {
 }
 
 body {
-  background: #050914;
-  color: #1c241b;
+  background: #f6f6ed;
+  color: #143f33;
   /* the full-bleed intro uses 100vw; clip (unlike hidden) keeps position: sticky working */
   overflow-x: clip;
 }
@@ -55,7 +55,7 @@ body {
   }
   .glass-input {
     @apply w-full rounded-lg px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none;
-    color-scheme: dark;
+    color-scheme: light;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.18);
   }
@@ -74,8 +74,8 @@ body {
   }
 }
 .glass-input option {
-  background: #0b1222;
-  color: #fff;
+  background: #fffef7;
+  color: #143f33;
 }
 /* letter-spacing breaks the Devanagari headline (shirorekha) */
 html[lang="hi"] .hud-label {
@@ -84,7 +84,7 @@ html[lang="hi"] .hud-label {
 
 /* Text that sits directly on the 3D night field */
 .night-text {
-  text-shadow: 0 1px 12px rgba(5, 9, 20, 0.95), 0 0 3px rgba(5, 9, 20, 0.9);
+  text-shadow: none;
 }
 
 /* ── 3D intro on `/` ─────────────────────────────────────────────── */
@@ -184,4 +184,25 @@ html[lang="hi"] .hud-label {
 .leaflet-container {
   font-family: inherit;
   border-radius: 0.75rem;
+}
+
+main .glass-input {
+  min-height: 48px;
+  font-size: 1rem;
+}
+main form label, main form button, main form p {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+main form button, main form select, main summary, header button {
+  min-height: 44px;
+}
+main :is(a, button, summary, input, select):focus-visible,
+header :is(a, button):focus-visible {
+  outline: 3px solid #f7da55;
+  outline-offset: 4px;
+}
+:lang(hi) main :is(h1, h2, h3, .hud-label) {
+  line-height: 1.5;
+  letter-spacing: normal;
 }

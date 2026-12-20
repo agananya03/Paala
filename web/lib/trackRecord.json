@@ -1,0 +1,1416 @@
+{
+ "generatedBy": "model/tools/track_record.py",
+ "pairsSha256": "83a31eb5d62a",
+ "family": "ifs",
+ "eventC": 4.0,
+ "threshold": 0.2,
+ "stationWinters": 40,
+ "stations": 21,
+ "winters": [
+  "2023-24",
+  "2024-25"
+ ],
+ "paala": {
+  "nights": 2412,
+  "frostNights": 60,
+  "warnings": 97,
+  "caught": 37,
+  "falseAlarms": 60,
+  "missed": 23
+ },
+ "app": {
+  "nights": 2412,
+  "frostNights": 60,
+  "warnings": 1,
+  "caught": 1,
+  "falseAlarms": 0,
+  "missed": 59
+ },
+ "value": {
+  "0.086": {
+   "paala": 0.52,
+   "app": 0.02
+  },
+  "0.2": {
+   "paala": 0.37,
+   "app": 0.02
+  }
+ },
+ "perWinter": [
+  {
+   "winter": "2023-24",
+   "nights": 466,
+   "frostNights": 6,
+   "warnings": 10,
+   "caught": 3,
+   "falseAlarms": 7,
+   "missed": 3
+  },
+  {
+   "winter": "2024-25",
+   "nights": 1946,
+   "frostNights": 54,
+   "warnings": 87,
+   "caught": 34,
+   "falseAlarms": 53,
+   "missed": 20
+  }
+ ],
+ "perStation": [
+  {
+   "station": "Agra",
+   "region": "Uttar Pradesh",
+   "lat": 27.156,
+   "lon": 77.961,
+   "elevM": 167.9,
+   "nights": 37,
+   "frostNights": 1,
+   "warnings": 1,
+   "caught": 0,
+   "falseAlarms": 1,
+   "missed": 1
+  },
+  {
+   "station": "Ajmer",
+   "region": "Rajasthan",
+   "lat": 26.45,
+   "lon": 74.617,
+   "elevM": 486.0,
+   "nights": 141,
+   "frostNights": 0,
+   "warnings": 0,
+   "caught": 0,
+   "falseAlarms": 0,
+   "missed": 0
+  },
+  {
+   "station": "Aligarh",
+   "region": "Uttar Pradesh",
+   "lat": 27.883,
+   "lon": 78.067,
+   "elevM": 187.0,
+   "nights": 125,
+   "frostNights": 0,
+   "warnings": 0,
+   "caught": 0,
+   "falseAlarms": 0,
+   "missed": 0
+  },
+  {
+   "station": "Alwar",
+   "region": "Rajasthan",
+   "lat": 27.5,
+   "lon": 76.583,
+   "elevM": 271.0,
+   "nights": 95,
+   "frostNights": 3,
+   "warnings": 1,
+   "caught": 0,
+   "falseAlarms": 1,
+   "missed": 3
+  },
+  {
+   "station": "Bhilwara",
+   "region": "Rajasthan",
+   "lat": 25.35,
+   "lon": 74.633,
+   "elevM": 425.0,
+   "nights": 99,
+   "frostNights": 2,
+   "warnings": 9,
+   "caught": 2,
+   "falseAlarms": 7,
+   "missed": 0
+  },
+  {
+   "station": "Bikaner",
+   "region": "Rajasthan",
+   "lat": 28.0,
+   "lon": 73.3,
+   "elevM": 224.0,
+   "nights": 141,
+   "frostNights": 0,
+   "warnings": 8,
+   "caught": 0,
+   "falseAlarms": 8,
+   "missed": 0
+  },
+  {
+   "station": "Churu",
+   "region": "Rajasthan",
+   "lat": 28.25,
+   "lon": 74.917,
+   "elevM": 291.0,
+   "nights": 141,
+   "frostNights": 14,
+   "warnings": 37,
+   "caught": 14,
+   "falseAlarms": 23,
+   "missed": 0
+  },
+  {
+   "station": "Datia",
+   "region": "Madhya Pradesh",
+   "lat": 25.667,
+   "lon": 78.467,
+   "elevM": 229.0,
+   "nights": 24,
+   "frostNights": 0,
+   "warnings": 0,
+   "caught": 0,
+   "falseAlarms": 0,
+   "missed": 0
+  },
+  {
+   "station": "Ganganagar",
+   "region": "Rajasthan",
+   "lat": 29.917,
+   "lon": 73.917,
+   "elevM": 177.0,
+   "nights": 141,
+   "frostNights": 1,
+   "warnings": 1,
+   "caught": 0,
+   "falseAlarms": 1,
+   "missed": 1
+  },
+  {
+   "station": "Gwalior",
+   "region": "Madhya Pradesh",
+   "lat": 26.293,
+   "lon": 78.228,
+   "elevM": 188.1,
+   "nights": 139,
+   "frostNights": 0,
+   "warnings": 0,
+   "caught": 0,
+   "falseAlarms": 0,
+   "missed": 0
+  },
+  {
+   "station": "Hisar",
+   "region": "Haryana",
+   "lat": 29.179,
+   "lon": 75.755,
+   "elevM": 213.4,
+   "nights": 137,
+   "frostNights": 13,
+   "warnings": 14,
+   "caught": 10,
+   "falseAlarms": 4,
+   "missed": 3
+  },
+  {
+   "station": "Jaipur",
+   "region": "Rajasthan",
+   "lat": 26.824,
+   "lon": 75.812,
+   "elevM": 385.0,
+   "nights": 139,
+   "frostNights": 0,
+   "warnings": 0,
+   "caught": 0,
+   "falseAlarms": 0,
+   "missed": 0
+  },
+  {
+   "station": "Jodhpur",
+   "region": "Rajasthan",
+   "lat": 26.251,
+   "lon": 73.049,
+   "elevM": 218.5,
+   "nights": 141,
+   "frostNights": 0,
+   "warnings": 0,
+   "caught": 0,
+   "falseAlarms": 0,
+   "missed": 0
+  },
+  {
+   "station": "Karnal",
+   "region": "Haryana",
+   "lat": 29.7,
+   "lon": 77.033,
+   "elevM": 249.0,
+   "nights": 113,
+   "frostNights": 7,
+   "warnings": 3,
+   "caught": 2,
+   "falseAlarms": 1,
+   "missed": 5
+  },
+  {
+   "station": "Kota",
+   "region": "Rajasthan",
+   "lat": 25.16,
+   "lon": 75.846,
+   "elevM": 273.1,
+   "nights": 108,
+   "frostNights": 0,
+   "warnings": 0,
+   "caught": 0,
+   "falseAlarms": 0,
+   "missed": 0
+  },
+  {
+   "station": "Ludhiana",
+   "region": "Punjab",
+   "lat": 30.867,
+   "lon": 75.933,
+   "elevM": 255.0,
+   "nights": 134,
+   "frostNights": 2,
+   "warnings": 1,
+   "caught": 0,
+   "falseAlarms": 1,
+   "missed": 2
+  },
+  {
+   "station": "Patiala",
+   "region": "Punjab",
+   "lat": 30.333,
+   "lon": 76.467,
+   "elevM": 251.0,
+   "nights": 140,
+   "frostNights": 1,
+   "warnings": 1,
+   "caught": 0,
+   "falseAlarms": 1,
+   "missed": 1
+  },
+  {
+   "station": "Phalodi",
+   "region": "Rajasthan",
+   "lat": 27.133,
+   "lon": 72.367,
+   "elevM": 234.0,
+   "nights": 92,
+   "frostNights": 0,
+   "warnings": 1,
+   "caught": 0,
+   "falseAlarms": 1,
+   "missed": 0
+  },
+  {
+   "station": "Pilani",
+   "region": "Rajasthan",
+   "lat": 28.333,
+   "lon": 75.583,
+   "elevM": 301.0,
+   "nights": 100,
+   "frostNights": 4,
+   "warnings": 10,
+   "caught": 3,
+   "falseAlarms": 7,
+   "missed": 1
+  },
+  {
+   "station": "Rohtak",
+   "region": "Haryana",
+   "lat": 28.833,
+   "lon": 76.583,
+   "elevM": 222.0,
+   "nights": 122,
+   "frostNights": 0,
+   "warnings": 0,
+   "caught": 0,
+   "falseAlarms": 0,
+   "missed": 0
+  },
+  {
+   "station": "Sikar",
+   "region": "Rajasthan",
+   "lat": 27.617,
+   "lon": 75.133,
+   "elevM": 433.0,
+   "nights": 103,
+   "frostNights": 12,
+   "warnings": 10,
+   "caught": 6,
+   "falseAlarms": 4,
+   "missed": 6
+  }
+ ],
+ "nights": [
+  {
+   "station": "Churu",
+   "night": "2025-02-08",
+   "risk": 0.246,
+   "appForecastC": 8.5,
+   "observedC": 10.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-02-06",
+   "risk": 0.281,
+   "appForecastC": 7.9,
+   "observedC": 5.6,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2025-02-05",
+   "risk": 0.084,
+   "appForecastC": 8.8,
+   "observedC": 3.5,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-02-05",
+   "risk": 0.232,
+   "appForecastC": 8.4,
+   "observedC": 6.2,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Ganganagar",
+   "night": "2025-02-02",
+   "risk": 0.013,
+   "appForecastC": 7.7,
+   "observedC": 4.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Sikar",
+   "night": "2025-01-27",
+   "risk": 0.056,
+   "appForecastC": 9.9,
+   "observedC": 2.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2025-01-27",
+   "risk": 0.517,
+   "appForecastC": 5.3,
+   "observedC": 4.5,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Karnal",
+   "night": "2025-01-27",
+   "risk": 0.08,
+   "appForecastC": 6.5,
+   "observedC": 4.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2025-01-27",
+   "risk": 0.446,
+   "appForecastC": 5.6,
+   "observedC": 5.2,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-27",
+   "risk": 0.947,
+   "appForecastC": 4.2,
+   "observedC": 3.9,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bikaner",
+   "night": "2025-01-27",
+   "risk": 0.268,
+   "appForecastC": 5.9,
+   "observedC": 8.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2025-01-27",
+   "risk": 0.211,
+   "appForecastC": 7.3,
+   "observedC": 5.7,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Alwar",
+   "night": "2025-01-27",
+   "risk": 0.177,
+   "appForecastC": 7.2,
+   "observedC": 3.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2025-01-26",
+   "risk": 0.524,
+   "appForecastC": 5.3,
+   "observedC": 3.7,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Ludhiana",
+   "night": "2025-01-26",
+   "risk": 0.105,
+   "appForecastC": 5.5,
+   "observedC": 4.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Karnal",
+   "night": "2025-01-26",
+   "risk": 0.118,
+   "appForecastC": 6.2,
+   "observedC": 3.5,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2025-01-26",
+   "risk": 0.574,
+   "appForecastC": 5.1,
+   "observedC": 6.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Ganganagar",
+   "night": "2025-01-26",
+   "risk": 0.203,
+   "appForecastC": 5.5,
+   "observedC": 5.8,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-26",
+   "risk": 0.941,
+   "appForecastC": 4.3,
+   "observedC": 3.4,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bikaner",
+   "night": "2025-01-26",
+   "risk": 0.388,
+   "appForecastC": 5.6,
+   "observedC": 8.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2025-01-26",
+   "risk": 0.207,
+   "appForecastC": 7.6,
+   "observedC": 4.9,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Alwar",
+   "night": "2025-01-26",
+   "risk": 0.054,
+   "appForecastC": 8.7,
+   "observedC": 3.2,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2025-01-25",
+   "risk": 0.3,
+   "appForecastC": 6.1,
+   "observedC": 6.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-25",
+   "risk": 0.573,
+   "appForecastC": 6.7,
+   "observedC": 3.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bikaner",
+   "night": "2025-01-25",
+   "risk": 0.21,
+   "appForecastC": 6.5,
+   "observedC": 6.2,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2025-01-24",
+   "risk": 0.218,
+   "appForecastC": 7.8,
+   "observedC": 3.5,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-24",
+   "risk": 0.443,
+   "appForecastC": 6.9,
+   "observedC": 4.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-23",
+   "risk": 0.251,
+   "appForecastC": 7.9,
+   "observedC": 7.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-17",
+   "risk": 0.779,
+   "appForecastC": 5.0,
+   "observedC": 7.6,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2025-01-16",
+   "risk": 0.065,
+   "appForecastC": 8.4,
+   "observedC": 4.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2025-01-14",
+   "risk": 0.233,
+   "appForecastC": 5.9,
+   "observedC": 3.5,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-14",
+   "risk": 0.588,
+   "appForecastC": 6.2,
+   "observedC": 5.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-13",
+   "risk": 0.423,
+   "appForecastC": 6.6,
+   "observedC": 6.8,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-12",
+   "risk": 0.3,
+   "appForecastC": 6.7,
+   "observedC": 7.2,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Hisar",
+   "night": "2025-01-09",
+   "risk": 0.349,
+   "appForecastC": 5.9,
+   "observedC": 5.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-09",
+   "risk": 0.571,
+   "appForecastC": 5.9,
+   "observedC": 5.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2025-01-08",
+   "risk": 0.205,
+   "appForecastC": 8.0,
+   "observedC": 4.0,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2025-01-08",
+   "risk": 0.548,
+   "appForecastC": 4.6,
+   "observedC": 5.2,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Karnal",
+   "night": "2025-01-08",
+   "risk": 0.101,
+   "appForecastC": 5.8,
+   "observedC": 3.5,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2025-01-08",
+   "risk": 0.268,
+   "appForecastC": 6.4,
+   "observedC": 3.5,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-08",
+   "risk": 0.842,
+   "appForecastC": 4.7,
+   "observedC": 4.7,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2025-01-08",
+   "risk": 0.43,
+   "appForecastC": 6.1,
+   "observedC": 5.7,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2025-01-07",
+   "risk": 0.29,
+   "appForecastC": 6.9,
+   "observedC": 4.5,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Phalodi",
+   "night": "2025-01-07",
+   "risk": 0.229,
+   "appForecastC": 5.3,
+   "observedC": 9.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-07",
+   "risk": 0.548,
+   "appForecastC": 6.1,
+   "observedC": 4.0,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bikaner",
+   "night": "2025-01-07",
+   "risk": 0.215,
+   "appForecastC": 5.9,
+   "observedC": 6.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2025-01-07",
+   "risk": 0.402,
+   "appForecastC": 6.5,
+   "observedC": 4.6,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2025-01-01",
+   "risk": 0.346,
+   "appForecastC": 7.2,
+   "observedC": 5.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-12-31",
+   "risk": 0.125,
+   "appForecastC": 7.8,
+   "observedC": 4.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2024-12-31",
+   "risk": 0.287,
+   "appForecastC": 5.1,
+   "observedC": 5.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-31",
+   "risk": 0.524,
+   "appForecastC": 5.7,
+   "observedC": 5.6,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-30",
+   "risk": 0.569,
+   "appForecastC": 6.0,
+   "observedC": 6.3,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-29",
+   "risk": 0.232,
+   "appForecastC": 7.2,
+   "observedC": 8.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2024-12-29",
+   "risk": 0.206,
+   "appForecastC": 7.1,
+   "observedC": 6.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-28",
+   "risk": 0.224,
+   "appForecastC": 7.7,
+   "observedC": 6.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-20",
+   "risk": 0.061,
+   "appForecastC": 8.0,
+   "observedC": 3.9,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-20",
+   "risk": 0.229,
+   "appForecastC": 7.8,
+   "observedC": 6.7,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-12-18",
+   "risk": 0.319,
+   "appForecastC": 6.9,
+   "observedC": 7.3,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Pilani",
+   "night": "2024-12-18",
+   "risk": 0.536,
+   "appForecastC": 4.7,
+   "observedC": 7.3,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-18",
+   "risk": 0.612,
+   "appForecastC": 5.4,
+   "observedC": 2.8,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-18",
+   "risk": 0.814,
+   "appForecastC": 4.9,
+   "observedC": 3.5,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-12-17",
+   "risk": 0.338,
+   "appForecastC": 6.8,
+   "observedC": 2.8,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2024-12-17",
+   "risk": 0.393,
+   "appForecastC": 5.8,
+   "observedC": 4.1,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Karnal",
+   "night": "2024-12-17",
+   "risk": 0.222,
+   "appForecastC": 5.6,
+   "observedC": 3.8,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-17",
+   "risk": 0.755,
+   "appForecastC": 4.1,
+   "observedC": 2.7,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-17",
+   "risk": 0.713,
+   "appForecastC": 5.9,
+   "observedC": 1.8,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Agra",
+   "night": "2024-12-17",
+   "risk": 0.11,
+   "appForecastC": 6.8,
+   "observedC": 4.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Patiala",
+   "night": "2024-12-16",
+   "risk": 0.256,
+   "appForecastC": 5.2,
+   "observedC": 4.8,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Ludhiana",
+   "night": "2024-12-16",
+   "risk": 0.258,
+   "appForecastC": 4.6,
+   "observedC": 4.8,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Karnal",
+   "night": "2024-12-16",
+   "risk": 0.222,
+   "appForecastC": 5.7,
+   "observedC": 4.6,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-16",
+   "risk": 0.624,
+   "appForecastC": 5.1,
+   "observedC": 1.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-16",
+   "risk": 0.882,
+   "appForecastC": 4.5,
+   "observedC": 4.0,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bikaner",
+   "night": "2024-12-16",
+   "risk": 0.253,
+   "appForecastC": 6.0,
+   "observedC": 8.5,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2024-12-16",
+   "risk": 0.264,
+   "appForecastC": 6.9,
+   "observedC": 5.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Agra",
+   "night": "2024-12-16",
+   "risk": 0.341,
+   "appForecastC": 6.0,
+   "observedC": 4.9,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Ludhiana",
+   "night": "2024-12-15",
+   "risk": 0.169,
+   "appForecastC": 4.9,
+   "observedC": 3.6,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Karnal",
+   "night": "2024-12-15",
+   "risk": 0.236,
+   "appForecastC": 5.0,
+   "observedC": 3.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-15",
+   "risk": 0.592,
+   "appForecastC": 5.7,
+   "observedC": 0.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-15",
+   "risk": 0.95,
+   "appForecastC": 3.8,
+   "observedC": 1.5,
+   "paala": "caught",
+   "app": "caught"
+  },
+  {
+   "station": "Bikaner",
+   "night": "2024-12-15",
+   "risk": 0.231,
+   "appForecastC": 6.0,
+   "observedC": 6.4,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Patiala",
+   "night": "2024-12-14",
+   "risk": 0.024,
+   "appForecastC": 7.3,
+   "observedC": 3.8,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-14",
+   "risk": 0.239,
+   "appForecastC": 6.6,
+   "observedC": 1.7,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-14",
+   "risk": 0.578,
+   "appForecastC": 6.9,
+   "observedC": 1.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bikaner",
+   "night": "2024-12-14",
+   "risk": 0.293,
+   "appForecastC": 5.9,
+   "observedC": 4.8,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-12-13",
+   "risk": 0.24,
+   "appForecastC": 7.4,
+   "observedC": 4.0,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2024-12-13",
+   "risk": 0.292,
+   "appForecastC": 5.8,
+   "observedC": 4.5,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Karnal",
+   "night": "2024-12-13",
+   "risk": 0.008,
+   "appForecastC": 8.5,
+   "observedC": 4.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-13",
+   "risk": 0.559,
+   "appForecastC": 6.2,
+   "observedC": 2.4,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bikaner",
+   "night": "2024-12-13",
+   "risk": 0.216,
+   "appForecastC": 6.4,
+   "observedC": 4.9,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2024-12-13",
+   "risk": 0.645,
+   "appForecastC": 5.4,
+   "observedC": 2.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2024-12-12",
+   "risk": 0.182,
+   "appForecastC": 6.4,
+   "observedC": 4.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-12",
+   "risk": 0.046,
+   "appForecastC": 8.2,
+   "observedC": 1.7,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-12",
+   "risk": 0.476,
+   "appForecastC": 6.8,
+   "observedC": 3.1,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2024-12-12",
+   "risk": 0.236,
+   "appForecastC": 6.7,
+   "observedC": 6.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-12-11",
+   "risk": 0.531,
+   "appForecastC": 6.4,
+   "observedC": 1.0,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2024-12-11",
+   "risk": 0.278,
+   "appForecastC": 6.9,
+   "observedC": 2.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Karnal",
+   "night": "2024-12-11",
+   "risk": 0.128,
+   "appForecastC": 6.1,
+   "observedC": 3.6,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-11",
+   "risk": 0.339,
+   "appForecastC": 6.4,
+   "observedC": 1.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-11",
+   "risk": 0.848,
+   "appForecastC": 5.2,
+   "observedC": 2.2,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Alwar",
+   "night": "2024-12-11",
+   "risk": 0.122,
+   "appForecastC": 7.7,
+   "observedC": 3.0,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-12-10",
+   "risk": 0.36,
+   "appForecastC": 7.3,
+   "observedC": 1.5,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Pilani",
+   "night": "2024-12-10",
+   "risk": 0.275,
+   "appForecastC": 6.6,
+   "observedC": 2.8,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-12-10",
+   "risk": 0.305,
+   "appForecastC": 6.3,
+   "observedC": 3.3,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-10",
+   "risk": 0.859,
+   "appForecastC": 5.2,
+   "observedC": 1.8,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Alwar",
+   "night": "2024-12-10",
+   "risk": 0.231,
+   "appForecastC": 6.8,
+   "observedC": 5.0,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-09",
+   "risk": 0.295,
+   "appForecastC": 7.8,
+   "observedC": 4.5,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-12-06",
+   "risk": 0.227,
+   "appForecastC": 8.2,
+   "observedC": 5.6,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-02-15",
+   "risk": 0.062,
+   "appForecastC": 8.1,
+   "observedC": 3.2,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-02-12",
+   "risk": 0.284,
+   "appForecastC": 8.0,
+   "observedC": 8.2,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-02-11",
+   "risk": 0.247,
+   "appForecastC": 7.3,
+   "observedC": 4.8,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-02-11",
+   "risk": 0.324,
+   "appForecastC": 8.0,
+   "observedC": 6.5,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-02-09",
+   "risk": 0.406,
+   "appForecastC": 6.8,
+   "observedC": 4.5,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Pilani",
+   "night": "2024-02-09",
+   "risk": 0.293,
+   "appForecastC": 5.6,
+   "observedC": 4.5,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Hisar",
+   "night": "2024-02-09",
+   "risk": 0.289,
+   "appForecastC": 6.7,
+   "observedC": 3.6,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-02-09",
+   "risk": 0.598,
+   "appForecastC": 6.8,
+   "observedC": 5.7,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-02-08",
+   "risk": 0.141,
+   "appForecastC": 8.2,
+   "observedC": 2.7,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-02-08",
+   "risk": 0.31,
+   "appForecastC": 7.9,
+   "observedC": 3.5,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Bhilwara",
+   "night": "2024-02-08",
+   "risk": 0.535,
+   "appForecastC": 5.9,
+   "observedC": 3.5,
+   "paala": "caught",
+   "app": "missed"
+  },
+  {
+   "station": "Sikar",
+   "night": "2024-02-07",
+   "risk": 0.147,
+   "appForecastC": 7.6,
+   "observedC": 3.5,
+   "paala": "missed",
+   "app": "missed"
+  },
+  {
+   "station": "Churu",
+   "night": "2024-02-07",
+   "risk": 0.239,
+   "appForecastC": 7.8,
+   "observedC": 5.3,
+   "paala": "false_alarm",
+   "app": "quiet_ok"
+  }
+ ]
+}

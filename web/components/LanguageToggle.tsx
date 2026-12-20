@@ -5,7 +5,7 @@ import { useLanguage } from "../lib/i18n";
 export default function LanguageToggle() {
   const { lang, setLang, t } = useLanguage();
   return (
-    <div className="flex items-center gap-2" aria-label={t("language")}>
+    <div className="language-choice flex items-center gap-2" aria-label={t("language")}>
       <span className="sr-only">{t("language")}</span>
       <button
         type="button"
