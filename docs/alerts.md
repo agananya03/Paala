@@ -33,6 +33,48 @@ for live, non-stale `MEDIUM`/`HIGH` runs.
   language (`आपका खेत जुड़ गया ✅` / `Your field is linked ✅`);
 - invalid secret → 401; database/token failures → 500; never logs token or secret.
 
+## Morning-after check-in (field-level labels)
+
+Farmers act as the sensors: each morning Paala asks linked farmers about the night before.
+Code lives in `alerts/functions/telegram_webhook/` so the sender and the webhook share one copy
+of the wording (`checkin.py`).
+
+1. **Sender** (`checkin_send.py`, `CheckinSendFn`, 08:00 IST schedule, disabled with the others):
+   scans linked fields, finds last night's alert level (`night#<night>#HIGH|MEDIUM`), asks
+   `checkin.should_ask(field, alertLevel, night)` whether to ask, claims
+   `paala-alerts` item `checkin#<night>` with `attribute_not_exists(alertKey)` (never asks twice),
+   then sends question 1 with tap-to-answer buttons.
+2. **Questions** (Hindi/English, buttons only, no typing):
+   frost seen? `yes | no | unsure` → what did you do? `irrigated | sprayed | smoke | nothing` →
+   damage on flowers/pods? `none | mild | severe`. The webhook edits the same message to show the
+   next question.
+3. **Closing:** thanks, an optional request for 1–3 photos; for `severe` damage, a note to keep
+   photos and inform the patwari/tehsil, and that Paala photos are not an insurance or
+   compensation claim. Everyone gets the same thanks whatever they answer (reward taking part,
+   never the answer).
+4. **Photos:** the webhook stores only Telegram `file_id`s (largest size, max 3) on the open
+   check-in from the last two nights; images are not downloaded.
+
+Callback data: `ci|<fieldId>|<yyyymmdd>|<step>|<answer>` (≤ 64 bytes). A tap is accepted only
+from the chat linked to that field and only for the current step (older buttons answer
+"expired").
+
+Stored item (`paala-alerts`, SK `checkin#<night>`):
+
+```json
+{"fieldId": "f_7Kx2ab", "alertKey": "checkin#2026-01-24", "kind": "checkin",
+ "night": "2026-01-24", "lang": "hi", "alertLevel": "HIGH",
+ "step": "done", "answers": {"frost": "yes", "action": "irrigated", "damage": "mild"},
+ "photoFileIds": ["AgAC..."], "askedAt": "2026-01-25T08:00:04+05:30",
+ "answeredAt": "2026-01-25T08:03:41+05:30"}
+```
+
+`step` is `frost | action | damage | photo | done | send_failed`. Pair `answers.frost` with the
+model output for the same field and night to get labelled nights.
+
+The Telegram webhook must receive `callback_query` updates (the default `allowed_updates`
+includes them).
+
 ## Environment variables / IAM expected from P2
 
 - `FIELDS_TABLE`, `RUNS_TABLE`, `ALERTS_TABLE` (globals)
@@ -41,7 +83,8 @@ for live, non-stale `MEDIUM`/`HIGH` runs.
 - SSM `/paala/telegram/token`, `/paala/telegram/webhook_secret` (WithDecryption)
 - Notify IAM: Bedrock Converse/InvokeModel, Polly SynthesizeSpeech, S3 PutObject,
   SNS Publish, DynamoDB alerts Put/Get/Update, SSM GetParameter, CloudWatch PutMetricData
-- Webhook IAM: DynamoDB fields Get/Update, SSM GetParameter
+- Webhook IAM: DynamoDB fields Get/Update/Query (`byChat`), alerts Get/Put (check-in items), SSM GetParameter
+- Check-in sender IAM: DynamoDB fields Scan, alerts Get/Put, SSM GetParameter
 
 ## Local verification
 

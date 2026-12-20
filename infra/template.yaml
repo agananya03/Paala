@@ -200,6 +200,8 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FieldsTable
+        - DynamoDBCrudPolicy:           # morning check-in answers: checkin#<night> items
+            TableName: !Ref AlertsTable
         - SSMParameterReadPolicy:
             ParameterName: paala/telegram/*
       Events:
@@ -209,6 +211,30 @@ Resources:
             ApiId: !Ref PaalaHttpApi
             Path: /telegram/webhook
             Method: POST
+
+  # Morning-after check-in (docs/alerts.md): asks linked farmers about last night at 08:00 IST.
+  # Same code folder as the webhook, which records the answers.
+  CheckinSendFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../alerts/functions/telegram_webhook/
+      Handler: checkin_send.lambda_handler
+      Timeout: 120
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FieldsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - SSMParameterReadPolicy:
+            ParameterName: paala/telegram/*
+      Events:
+        Morning0800:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 8 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+            State: DISABLED             # enable together with the pipeline schedules
+            Input: '{"trigger":"checkin0800"}'
 
   # ---------------- P3: HTTP API (infra/functions/api/README.md) ----------------
   PaalaHttpApi:
