@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Paala P3 HTTP API Lambda (Node/TypeScript)",
   "scripts": {
-    "test": "node --test",
+    "pretest": "node -e \"if (!require('node:fs').globSync('tests/*.test.ts').length) throw Error('No API tests found')\"",
+    "test": "node --experimental-strip-types --test \"tests/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.mjs"
   },

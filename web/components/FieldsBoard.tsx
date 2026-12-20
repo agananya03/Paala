@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getTonight } from "../lib/api";
+import { getTonight, scheduleExpiry } from "../lib/api";
 import { adviceText, verdictStyle } from "../lib/advice";
 import { useLanguage } from "../lib/i18n";
 import { forgetField, loadMyFields, type SavedField } from "../lib/myFields";
@@ -33,6 +33,9 @@ function FieldCard({ field, onForget }: { field: SavedField; onForget: () => voi
   }, [field.fieldId]);
 
   const out = tonight.state === "ok" ? tonight.output : null;
+  useEffect(() => {
+    if (out) return scheduleExpiry(out, () => setTonight({ state: "pending" }));
+  }, [out]);
   const style = out && !out.stale ? verdictStyle[out.summary.level] ?? "glass" : "glass";
   return (
     <li className={`${style} flex flex-col gap-3 p-5`}>

@@ -17,6 +17,16 @@ import type {
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
+/** Retire advice on open pages at the same boundaries as the tonight endpoint. */
+export function scheduleExpiry(output: ModelOutput, expire: () => void) {
+  if (useMocks() || output.mode !== "live") return;
+  const hour = 3_600_000;
+  const rollover = Date.parse(output.night + "T12:00:00+05:30") + 24 * hour;
+  const deadline = Math.min(rollover, Date.parse(output.issuedAt) + 6 * hour + 1);
+  const timer = window.setTimeout(expire, Math.max(0, deadline - Date.now()));
+  return () => window.clearTimeout(timer);
+}
+
 function useMocks(): boolean {
   const value = process.env.NEXT_PUBLIC_USE_MOCKS;
   return value === "1" || value === "true";

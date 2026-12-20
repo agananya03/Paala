@@ -65,7 +65,8 @@ describe("TonightView", () => {
   });
 
   test("a stale forecast shows the notice and no advice", () => {
-    renderView("en", { ...output, stale: true });
+    renderView("en", { ...output, stale: true, audioUrl: "https://example.org/old.mp3" });
+    expect(document.querySelector("audio")).toBeNull();
     expect(screen.getByRole("alert")).toHaveTextContent("Data is old: no advice right now.");
     expect(screen.queryByText(/Start light irrigation/)).not.toBeInTheDocument();
     expect(screen.queryByText("Frost likely tonight")).not.toBeInTheDocument();

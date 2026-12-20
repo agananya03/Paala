@@ -65,7 +65,7 @@ paths:
       - $ref: "#/components/parameters/FieldIdPath"
     get:
       operationId: getTonight
-      summary: Latest successful live model output for a field
+      summary: Latest live output issued within six hours for the current night (noon IST rollover)
       responses:
         "200":
           description: Latest live model output (top-level model output object)
@@ -76,7 +76,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
-          description: No successful live run yet
+          description: No current successful live forecast is available
           content:
             application/json:
               schema:

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { getField, getHistory, getTonight } from "../../../lib/api";
+import { getField, getHistory, getTonight, scheduleExpiry } from "../../../lib/api";
 import { useLanguage, type MessageKey } from "../../../lib/i18n";
 import { rememberField } from "../../../lib/myFields";
 import type { FieldRecord, HistoryNight, ModelOutput } from "../../../lib/types";
@@ -80,6 +80,15 @@ export default function FieldPage() {
       cancelled = true;
     };
   }, [fieldId, t]);
+
+  useEffect(() => {
+    if (status === "ready" && output) {
+      return scheduleExpiry(output, () => {
+        setOutput(null);
+        setStatus("pending");
+      });
+    }
+  }, [status, output]);
 
   // Past nights load only when the tab is first opened.
   useEffect(() => {

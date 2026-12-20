@@ -63,7 +63,7 @@ export default function TonightView({ field, output }: { field: FieldRecord | nu
         </section>
       )}
       <PrepareCard output={output} />
-      {output.audioUrl && <AudioPlayer audioUrl={output.audioUrl} />}
+      {!output.stale && output.audioUrl && <AudioPlayer audioUrl={output.audioUrl} />}
 
       {!output.stale && <NightTimeline output={output} />}
 

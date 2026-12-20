@@ -16,11 +16,11 @@ Node.js/TypeScript HTTP API Lambda for Paala P3.
 
 ## Local tests
 
-Requires Node 22.18+ / Node 26 (native TypeScript type stripping), no npm install needed for tests:
+Use Node 22.17+ and run `npm test` to check discovery and execute the TypeScript tests. Tests require no installed dependencies.
 
 ```bash
 cd infra/functions/api
-node --test
+npm test
 ```
 
 Optional build/typecheck after `npm install`:
