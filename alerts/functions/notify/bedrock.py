@@ -1,10 +1,11 @@
-﻿"""Bedrock Converse rewrite with a safe fallback signal (P4).
+"""Bedrock Converse rewrite with a safe fallback signal (P4).
 
 The handler treats ``None`` as "use the fixed template". Every exception and
 empty/malformed Bedrock response therefore becomes ``None``; the alert must
 still be delivered even if Bedrock is unavailable.
 """
 import logging
+import os
 from typing import Any
 
 from config import env
@@ -12,7 +13,7 @@ from guard import extract
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL_ID = "apac.amazon.nova-lite-v1:0"
+DEFAULT_MODEL_ID = "us.amazon.nova-lite-v1:0"
 TEMPERATURE = 0.3
 MAX_TOKENS = 300
 
@@ -33,7 +34,7 @@ _SYSTEM_PROMPTS = {
 def _default_client():
     import boto3  # Lambda runtime provides boto3
 
-    return boto3.client("bedrock-runtime")
+    return boto3.client("bedrock-runtime", region_name=os.environ.get("BEDROCK_REGION", "us-east-1"))
 
 
 def _forced_bad_rewrite(template: str, lang: str) -> str:
@@ -84,5 +85,12 @@ def rewrite_alert(
             return None
         return text
     except Exception as exc:  # noqa: BLE001 - fallback must cover every Bedrock failure
-        logger.warning("Bedrock rewrite failed; using template: %s", type(exc).__name__)
+        error = getattr(exc, "response", None)
+        error = error.get("Error", {}) if isinstance(error, dict) else {}
+        logger.warning(
+            "Bedrock rewrite failed; using template: %s code=%s message=%s",
+            type(exc).__name__,
+            error.get("Code"),
+            error.get("Message"),
+        )
         return None
