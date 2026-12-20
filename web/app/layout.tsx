@@ -35,12 +35,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="hi" suppressHydrationWarning>
       <head>
-        {/* Apply the saved palette and look before the first paint. ?look=bloom / ?look=classic switch the look. */}
+        {/* Apply the saved palette and look before the first paint. Bloom is the default look.
+            Precedence: ?look=bloom / ?look=classic > saved choice (paala.look) > bloom. */}
         <script dangerouslySetInnerHTML={{ __html:
           "(function(){var d=document.documentElement,q=null,l=null,t=null;" +
           "try{q=new URLSearchParams(location.search).get('look')}catch(e){}" +
           "try{if(q==='bloom'||q==='classic')localStorage.setItem('paala.look',q);l=localStorage.getItem('paala.look');t=localStorage.getItem('paala.theme')}catch(e){}" +
-          "if(q==='bloom'||(q!=='classic'&&l==='bloom')){d.dataset.look='bloom';d.dataset.theme='dark'}else if(t==='dark')d.dataset.theme='dark'})()",
+          "if(q==='bloom'||(q!=='classic'&&l!=='classic')){d.dataset.look='bloom';d.dataset.theme='dark'}else if(t==='dark')d.dataset.theme='dark'})()",
         }} />
       </head>
       <body className={`${noto.variable} ${manrope.variable} font-sans antialiased`}>
