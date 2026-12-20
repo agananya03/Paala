@@ -5,9 +5,9 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { getField, getHistory, getTonight, scheduleExpiry } from "../../../lib/api";
 import { useLanguage, type MessageKey } from "../../../lib/i18n";
-import { rememberField } from "../../../lib/myFields";
 import type { FieldRecord, HistoryNight, ModelOutput } from "../../../lib/types";
 import FieldSettings from "../../../components/FieldSettings";
+import MorningReport from "../../../components/MorningReport";
 import HistoryList from "../../../components/HistoryList";
 import TonightView from "../../../components/TonightView";
 
@@ -60,7 +60,6 @@ export default function FieldPage() {
         const fieldResult = await getField(fieldId);
         if (cancelled) return;
         setField(fieldResult);
-        rememberField(fieldResult.fieldId, fieldResult.name);
         const tonight = await getTonight(fieldId);
         if (cancelled) return;
         if (!tonight) {
@@ -150,7 +149,10 @@ export default function FieldPage() {
           ) : history === null ? (
             <div className="glass p-6 text-white/70">{t("loading")}</div>
           ) : (
-            <HistoryList nights={history} />
+            <div className="space-y-4">
+              <MorningReport fieldId={fieldId} nights={history} refresh={() => setHistory(null)} />
+              <HistoryList nights={history} />
+            </div>
           )}
         </div>
       )}
@@ -161,7 +163,6 @@ export default function FieldPage() {
             field={field}
             onSaved={(saved) => {
               setField(saved);
-              rememberField(saved.fieldId, saved.name);
             }}
           />
         </div>

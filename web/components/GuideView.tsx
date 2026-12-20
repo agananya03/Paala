@@ -3,29 +3,27 @@
 import Link from "next/link";
 import { CONTENT } from "../lib/content";
 import { useLanguage } from "../lib/i18n";
+import ListenButton from "./ListenButton";
+import { configured } from "../lib/session";
 import PageIntro from "./PageIntro";
 
-const ICONS = ["🌙", "🌼", "💧", "🌅"];
+
 
 export default function GuideView() {
   const { lang, t } = useLanguage();
   const c = CONTENT[lang].guide;
   return (
-    <div className="space-y-6">
+    <div className="reading-page space-y-6">
       <PageIntro title={c.title} intro={c.intro} />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div>
         {c.sections.map((s, i) => (
-          <section key={s.title} className="glass p-5">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
-              <span aria-hidden="true">{ICONS[i] ?? "•"}</span>
-              {s.title}
-            </h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-white/85 marker:text-[#a8e1ff]">
-              {s.points.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          </section>
+          <details className="learn-row" key={s.title} name="mustard" open={i === 2}>
+            <summary>
+              <span aria-hidden="true" className="step-number">{String(i + 1).padStart(2, "0")}</span><span>{s.title}</span>
+            </summary>
+            <ul className="list-disc space-y-3 pl-5">{s.points.map(point => <li key={point}>{point}</li>)}</ul>
+            <ListenButton text={[s.title, ...s.points].join(" ")} />
+          </details>
         ))}
       </div>
       <section className="glass-advice p-5">
@@ -35,8 +33,8 @@ export default function GuideView() {
             <li key={x}>{x}</li>
           ))}
         </ul>
-        <Link href="/setup" className="mt-4 inline-block rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-lime-50">
-          {t("setUpField")}
+        <Link href={configured ? "/setup" : "/area"} className="mt-4 inline-block rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-lime-50">
+          {configured ? t("setUpField") : t("areaMap")}
         </Link>
       </section>
       <section className="glass p-5 text-sm">

@@ -15,13 +15,30 @@ Next.js App Router + TypeScript + Tailwind frontend for Paala.
 cd web
 npm install
 cp .env.example .env.local
-# .env.local: NEXT_PUBLIC_USE_MOCKS=1
 npm run dev
 ```
 
-Mock mode serves data derived from `fixtures/model_output_sample.json` (copied to
-`mocks/model-output-live.json`) and a synthetic replay fixture in `mocks/model-output-replay.json`.
-For the real API set `NEXT_PUBLIC_USE_MOCKS=0` and `NEXT_PUBLIC_API_URL=<ApiUrl from P2>`.
+Visit `http://localhost:3000/demo` in development for a public Fatehpur forecast.
+This runs the repository's Python model against Open-Meteo and requires Python, numpy,
+jsonschema and internet access. Samples are available only to Vitest.
+
+Private pages require a deployed SAM stack. Set the stack's `WebOrigin` parameter to
+the exact frontend origin without a trailing slash. The development default is
+`http://localhost:3000`. Configure these public values from the stack outputs and restart
+Next.js or rebuild the hosted frontend.
+
+| Frontend variable | Stack output |
+|---|---|
+| NEXT_PUBLIC_API_URL | ApiUrl |
+| NEXT_PUBLIC_COGNITO_ISSUER | CognitoIssuer |
+| NEXT_PUBLIC_COGNITO_CLIENT_ID | CognitoClientId |
+| NEXT_PUBLIC_COGNITO_DOMAIN | CognitoDomain |
+
+Use the Cognito sign-in page to register, verify an email or recover a password.
+The browser uses authorization code flow with PKCE and tab-scoped session storage.
+Do not configure a client secret. The API rejects ID tokens and requires an access token.
+Older fields without an owner stay inaccessible until a trusted operator verifies ownership.
+Never infer ownership from a field ID, phone number or an unverified email.
 
 ## Checks
 

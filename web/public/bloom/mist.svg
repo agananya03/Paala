@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<style>
+.tw{animation:tw 4s ease-in-out infinite}.tw2{animation:tw 6s ease-in-out infinite reverse}
+.pulse{animation:pu 2.6s ease-in-out infinite}.drift{animation:dr 9s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25}}@keyframes pu{50%{opacity:.35}}@keyframes dr{50%{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs>
+<radialGradient id="bg" cx="50%" cy="110%" r="95%"><stop offset="0" stop-color="#1c1424"/><stop offset=".55" stop-color="#090b16"/><stop offset="1" stop-color="#04050b"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="soft"><feGaussianBlur stdDeviation="28"/></filter>
+
+</defs>
+<rect width="1600" height="1000" fill="url(#bg)"/>
+<circle cx="414" cy="274" r="1" fill="#fff" opacity="0.74"/>
+<circle cx="1066" cy="348" r="1" fill="#fff" opacity="0.43"/>
+<circle cx="850" cy="86" r="1.2" fill="#fff" opacity="0.37"/>
+<circle cx="202" cy="274" r="0.8" fill="#fff" opacity="0.95"/>
+<circle cx="1335" cy="34" r="1.2" fill="#fff" opacity="0.85"/>
+<circle cx="1192" cy="380" r="1.2" fill="#fff" opacity="0.56"/>
+<circle cx="374" cy="359" r="2.2" fill="#fff" opacity="0.69"/>
+<circle cx="687" cy="146" r="1.6" fill="#fff" opacity="0.73"/>
+<circle cx="1048" cy="138" r="2.2" fill="#fff" opacity="0.83"/>
+<circle cx="1577" cy="276" r="2.2" fill="#fff" opacity="0.72"/>
+<circle cx="1579" cy="176" r="1.6" fill="#fff" opacity="0.67"/>
+<circle cx="469" cy="72" r="1.2" fill="#fff" opacity="0.50"/>
+<circle cx="735" cy="242" r="1.6" fill="#fff" opacity="0.88"/>
+<circle cx="924" cy="220" r="2.2" fill="#fff" opacity="0.49"/>
+<circle cx="311" cy="147" r="0.8" fill="#fff" opacity="0.61"/>
+<circle cx="1007" cy="185" r="0.8" fill="#fff" opacity="0.78"/>
+<circle cx="1493" cy="17" r="1" fill="#fff" opacity="0.65"/>
+<circle cx="1117" cy="178" r="1.2" fill="#fff" opacity="0.45"/>
+<circle cx="662" cy="347" r="1.2" fill="#fff" opacity="0.47"/>
+<circle cx="1366" cy="150" r="1" fill="#fff" opacity="0.89"/>
+<circle cx="1126" cy="95" r="1.6" fill="#fff" opacity="0.48"/>
+<circle cx="988" cy="232" r="2.2" fill="#fff" opacity="0.37"/>
+<circle cx="933" cy="228" r="1" fill="#fff" opacity="0.53"/>
+<circle cx="263" cy="274" r="0.8" fill="#fff" opacity="0.89"/>
+<circle cx="268" cy="172" r="2.2" fill="#fff" opacity="0.68"/>
+<circle cx="869" cy="16" r="1.6" fill="#fff" opacity="0.85"/>
+<circle cx="1032" cy="211" r="1" fill="#fff" opacity="0.95"/>
+<circle cx="194" cy="121" r="1.2" fill="#fff" opacity="0.69"/>
+<circle cx="1118" cy="375" r="2.2" fill="#fff" opacity="0.57"/>
+<circle cx="1335" cy="2" r="1.2" fill="#fff" opacity="0.44"/>
+<line x1="160" y1="180" x2="1440" y2="180" stroke="#ffffff14"/>
+<line x1="160" y1="293" x2="1440" y2="293" stroke="#ffffff14"/>
+<line x1="160" y1="407" x2="1440" y2="407" stroke="#ffffff14"/>
+<line x1="160" y1="520" x2="1440" y2="520" stroke="#ffffff14"/>
+<line x1="160" y1="633" x2="1440" y2="633" stroke="#ffffff14"/>
+<line x1="160" y1="747" x2="1440" y2="747" stroke="#ffffff14"/>
+<line x1="160" y1="860" x2="1440" y2="860" stroke="#ffffff14"/>
+<line x1="160" y1="180" x2="160" y2="860" stroke="#ffffff0d"/>
+<line x1="267" y1="180" x2="267" y2="860" stroke="#ffffff0d"/>
+<line x1="373" y1="180" x2="373" y2="860" stroke="#ffffff0d"/>
+<line x1="480" y1="180" x2="480" y2="860" stroke="#ffffff0d"/>
+<line x1="587" y1="180" x2="587" y2="860" stroke="#ffffff0d"/>
+<line x1="693" y1="180" x2="693" y2="860" stroke="#ffffff0d"/>
+<line x1="800" y1="180" x2="800" y2="860" stroke="#ffffff0d"/>
+<line x1="907" y1="180" x2="907" y2="860" stroke="#ffffff0d"/>
+<line x1="1013" y1="180" x2="1013" y2="860" stroke="#ffffff0d"/>
+<line x1="1120" y1="180" x2="1120" y2="860" stroke="#ffffff0d"/>
+<line x1="1227" y1="180" x2="1227" y2="860" stroke="#ffffff0d"/>
+<line x1="1333" y1="180" x2="1333" y2="860" stroke="#ffffff0d"/>
+<line x1="1440" y1="180" x2="1440" y2="860" stroke="#ffffff0d"/>
+<rect x="160" y="629" width="1280" height="231" fill="#9be7ff" opacity=".07"/>
+<line x1="160" y1="629" x2="1440" y2="629" stroke="#ff5d73" stroke-width="2" stroke-dasharray="10 10"/>
+<polyline points="160,262 181,281 203,299 224,317 245,333 267,349 288,364 309,378 331,391 352,404 373,416 395,428 416,438 437,449 459,458 480,468 501,476 523,485 544,492 565,500 587,507 608,514 629,520 651,526 672,532 693,537 715,542 736,547 757,552 779,556 800,560 821,564 843,568 864,571 885,575 907,578 928,581 949,584 971,586 992,589 1013,591 1035,594 1056,596 1077,598 1099,600 1120,602 1141,603 1163,605 1184,607 1205,608 1227,610 1248,611 1269,608 1291,598 1312,587 1333,577 1355,567 1376,557 1397,546 1419,536 1440,525" fill="none" stroke="#9be7ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="160,262 181,288 203,313 224,337 245,360 267,381 288,401 309,420 331,439 352,456 373,472 395,488 416,503 437,517 459,530 480,542 501,554 523,566 544,576 565,586 587,596 608,605 629,614 651,622 672,630 693,637 715,644 736,651 757,657 779,663 800,669 821,674 843,679 864,684 885,688 907,693 928,697 949,701 971,704 992,708 1013,711 1035,714 1056,717 1077,720 1099,723 1120,725 1141,728 1163,730 1184,732 1205,734 1227,736 1248,738 1269,735 1291,726 1312,716 1333,706 1355,696 1376,686 1397,676 1419,666 1440,656" fill="none" stroke="#ffcf3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+<circle cx="669" cy="629" r="12" fill="#ff5d73" filter="url(#glow)" class="pulse"/>
+<line x1="669" y1="180" x2="669" y2="860" stroke="#ff5d73" stroke-opacity=".5" stroke-width="1.5"/>
+<path d="M110 170V130H150" fill="none" stroke="#ffcf3d" stroke-width="2" opacity="0.6"/>
+<path d="M1490 170V130H1450" fill="none" stroke="#ffcf3d" stroke-width="2" opacity="0.6"/>
+<path d="M110 870V910H150" fill="none" stroke="#ffcf3d" stroke-width="2" opacity="0.6"/>
+<path d="M1490 870V910H1450" fill="none" stroke="#ffcf3d" stroke-width="2" opacity="0.6"/>
+</svg>

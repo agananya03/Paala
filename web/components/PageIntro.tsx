@@ -1,9 +1,20 @@
-// Same heading block on every content page.
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { useLanguage } from "../lib/i18n";
+
 export default function PageIntro({ title, intro }: { title: string; intro: string }) {
+  const { t } = useLanguage();
+  const path = usePathname();
+  const plate = path === "/guide" ? "mustard" : path === "/how-it-works" ? "frost"
+    : path === "/help" || path === "/setup" ? "farmer" : path === "/replay" ? "mist" : "land";
   return (
-    <div className="night-text py-4 text-white">
-      <h1 className="text-3xl font-bold leading-tight sm:text-4xl">{title}</h1>
-      <p className="mt-3 max-w-2xl text-base leading-7 text-white/80">{intro}</p>
-    </div>
+    <header className="page-intro">
+      <div className="page-heading">
+      <Link href="/">← {t("backHome")}</Link>
+      <h1>{title}</h1>
+      <p>{intro}</p>
+      </div>
+      <div aria-hidden="true" className={`page-photo plate-${plate}`} />
+    </header>
   );
 }

@@ -6,11 +6,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getTonight, scheduleExpiry } from "../lib/api";
+import { accountFields, getTonight, scheduleExpiry } from "../lib/api";
 import { adviceText, verdictStyle } from "../lib/advice";
 import { useLanguage } from "../lib/i18n";
-import { forgetField, loadMyFields, type SavedField } from "../lib/myFields";
-import { hhmm } from "../lib/nightTime";
+import { type SavedField } from "../lib/myFields";
+import { spokenTime } from "../lib/nightTime";
 import { byLabel, prepareOf } from "../lib/outlook";
 import type { ModelOutput } from "../lib/types";
 import LevelBadge from "./LevelBadge";
@@ -18,7 +18,7 @@ import LevelBadge from "./LevelBadge";
 const FIELD_ID_RE = /^f_[A-Za-z0-9_-]{4,21}$/;
 type Tonight = { state: "loading" } | { state: "pending" } | { state: "error" } | { state: "ok"; output: ModelOutput };
 
-function FieldCard({ field, onForget }: { field: SavedField; onForget: () => void }) {
+export function FieldCard({ field, onForget }: { field: SavedField; onForget: () => void }) {
   const { t, lang } = useLanguage();
   const [tonight, setTonight] = useState<Tonight>({ state: "loading" });
 
@@ -43,7 +43,7 @@ function FieldCard({ field, onForget }: { field: SavedField; onForget: () => voi
         <Link href={`/field/${field.fieldId}`} className="min-w-0 text-lg font-semibold text-white hover:underline">
           {field.name}
         </Link>
-        {out && <LevelBadge level={out.summary.level} />}
+        {out && !out.stale && <LevelBadge level={out.summary.level} />}
       </div>
       {tonight.state === "loading" && <p className="text-sm text-white/70">{t("boardLoading")}</p>}
       {tonight.state === "pending" && <p className="text-sm text-white/70">{t("boardPending")}</p>}
@@ -53,23 +53,26 @@ function FieldCard({ field, onForget }: { field: SavedField; onForget: () => voi
           {out.stale ? (
             <p className="text-sm text-amber-100">{t("dataOld")}</p>
           ) : (
-            <p className="font-semibold text-white">{adviceText(out, t)}</p>
+            <p className="font-semibold text-white">{adviceText(out, t, lang)}</p>
           )}
           {prepareOf(out) && (
             <p className="text-sm font-medium text-emerald-100">
               🌱 {t("prepareTitle")}: {byLabel(prepareOf(out)!.byDate, out.night, lang, t("prepareToday"), t("prepareTomorrow"))}
             </p>
           )}
-          <dl className="grid grid-cols-2 gap-2 text-sm">
+          {!out.stale && out.summary.minCanopy !== null && (
+            <p className="text-xl font-bold">{out.summary.minCanopy.toFixed(1)} °C · {t("nearCrop")}</p>
+          )}
+          {!out.stale && <dl className="grid grid-cols-2 gap-2 text-sm">
             <div>
               <dt className="hud-label">{t("boardColdest")}</dt>
-              <dd className="font-mono tabular-nums text-white">{hhmm(out.summary.coldestHour) || "–"}</dd>
+              <dd className="font-mono tabular-nums text-white">{out.summary.coldestHour ? spokenTime(out.summary.coldestHour, lang) : "–"}</dd>
             </div>
             <div>
               <dt className="hud-label">{t("boardIrrigateBy")}</dt>
-              <dd className="font-mono tabular-nums text-white">{hhmm(out.action.latestStart) || "–"}</dd>
+              <dd className="font-mono tabular-nums text-white">{out.action.latestStart ? spokenTime(out.action.latestStart, lang) : "–"}</dd>
             </div>
-          </dl>
+          </dl>}
         </>
       )}
       <div className="mt-auto flex gap-2">
@@ -99,7 +102,13 @@ export default function FieldsBoard() {
   const [id, setId] = useState("");
   const [idError, setIdError] = useState(false);
 
-  useEffect(() => setFields(loadMyFields()), []);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    accountFields().then(list => { if (active) setFields(list); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, []);
 
   function onOpen(event: React.FormEvent) {
     event.preventDefault();
@@ -113,6 +122,7 @@ export default function FieldsBoard() {
 
   return (
     <div className="space-y-6">
+      {failed && <p role="alert">{t("loadError")}</p>}
       {fields && fields.length === 0 && (
         <div className="glass p-6 text-white">
           <p>{t("boardEmpty")}</p>
@@ -122,14 +132,17 @@ export default function FieldsBoard() {
         </div>
       )}
       {fields && fields.length > 0 && (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="field-list grid gap-4 sm:grid-cols-2">
           {fields.map((f) => (
-            <FieldCard key={f.fieldId} field={f} onForget={() => setFields(forgetField(f.fieldId))} />
+            <FieldCard key={f.fieldId} field={f} onForget={() => setFields(fields.filter(item => item.fieldId !== f.fieldId))} />
           ))}
         </ul>
       )}
+      {fields && fields.length > 0 && <Link href="/setup" className="farm-primary">+ {t("navSetup")}</Link>}
+      <details className="learn-row">
+      <summary>{t("boardOpenTitle")}</summary>
       <form onSubmit={onOpen} className="glass space-y-3 p-5">
-        <label htmlFor="open-id" className="block font-semibold text-white">{t("boardOpenTitle")}</label>
+        <label htmlFor="open-id" className="sr-only">{t("boardOpenTitle")}</label>
         <div className="flex gap-2">
           <input
             id="open-id"
@@ -152,6 +165,7 @@ export default function FieldsBoard() {
           {idError ? t("boardOpenInvalid") : t("boardOpenHint")}
         </p>
       </form>
+      </details>
     </div>
   );
 }

@@ -153,7 +153,8 @@ export interface ReplayRequest {
 
 export interface ReplayAcceptedResponse {
   runId: string;
-  status: "RUNNING";
+  /** SUCCEEDED only from the public demo replay, when a recent finished run is reused. */
+  status: "RUNNING" | "SUCCEEDED";
 }
 
 export interface RunResponse {
@@ -168,4 +169,16 @@ export interface RunResponse {
   observed?: { minT2m: number; source: "ERA5" } | null;
   error?: unknown;
   notifyError?: unknown;
+}
+
+/** Ask Paala (contracts/openapi.yaml ChatRequest / ChatResponse). */
+export interface ChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+export interface ChatReply {
+  answer: string;
+  source: "bedrock" | "template";
+  grounding: { tonight: boolean; demo: boolean; night?: string | null };
+  guard: { passed: boolean; numbersFound: string[]; rejectedReason: string | null } | null;
 }

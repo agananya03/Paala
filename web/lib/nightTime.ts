@@ -23,6 +23,15 @@ export function hhmm(localIso: string | null | undefined): string {
   return localIso ? localIso.slice(11, 16) : "--:--";
 }
 
+/** Model times already use the field's IST wall clock. */
+export function spokenTime(iso: string, lang: "hi" | "en"): string {
+  const [h, m] = hhmm(iso).split(":").map(Number);
+  const clock = String(h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "");
+  if (lang === "en") return clock + (h < 12 ? " AM" : " PM");
+  const part = h < 4 || h >= 20 ? "रात" : h < 12 ? "सुबह" : h < 17 ? "दोपहर" : "शाम";
+  return part + " " + clock + " बजे";
+}
+
 /** Whole days from `fromDate` (YYYY-MM-DD) to `toDate`. */
 export function daysBetween(fromDate: string, toDate: string): number {
   return Math.round((minutesOf(`${toDate}T00:00`) - minutesOf(`${fromDate}T00:00`)) / 1440);

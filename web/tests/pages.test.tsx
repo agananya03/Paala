@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
+vi.mock("../lib/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../lib/api")>(),
+  accountFields: async () => [],
+}));
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
   usePathname: () => "/track-record",
   useRouter: () => ({ push }),
 }));
 
-import { LanguageProvider } from "../lib/i18n";
+import { LanguageProvider, useLanguage } from "../lib/i18n";
 import { CONTENT } from "../lib/content";
 import { TRACK_RECORD as R } from "../lib/trackRecord";
 import { isActive } from "../lib/nav";
@@ -18,7 +22,18 @@ import HelpView from "../components/HelpView";
 
 const en = (ui: React.ReactNode) => render(<LanguageProvider initialLang="en">{ui}</LanguageProvider>);
 
+function FieldMessages() {
+  const { t } = useLanguage();
+  return <div data-testid="messages">{[t("boardIntro"), t("boardEmpty"), t("forgetField"),
+    t("boardOpenHint"), t("myFieldsHint"), t("successIntro")].join(" ")}</div>;
+}
+
 describe("page copy", () => {
+  test("field messages contain readable Hindi", () => {
+    render(<LanguageProvider initialLang="hi"><FieldMessages /></LanguageProvider>);
+    expect(screen.getByTestId("messages")).not.toHaveTextContent(/\?{2}|�/);
+  });
+
   test("Hindi and English have the same number of steps, sections and questions", () => {
     const { en: e, hi: h } = CONTENT;
     expect(h.how.steps.length).toBe(e.how.steps.length);
@@ -59,10 +74,29 @@ describe("navigation", () => {
     expect(isActive("/guide", "/guide")).toBe(true);
   });
 
+  test("the header saves the theme and restores it across navigation", () => {
+    window.localStorage.removeItem("paala.theme");
+    delete document.documentElement.dataset.theme;
+    try {
+      const first = en(<SiteHeader />);
+      fireEvent.click(screen.getByRole("button", { name: "Switch to dark mode" }));
+      expect(document.documentElement.dataset.theme).toBe("dark");
+      expect(window.localStorage.getItem("paala.theme")).toBe("dark");
+      first.unmount();
+      en(<SiteHeader />);
+      fireEvent.click(screen.getByRole("button", { name: "Switch to light mode" }));
+      expect(document.documentElement.dataset.theme).toBe("light");
+      expect(window.localStorage.getItem("paala.theme")).toBe("light");
+    } finally {
+      delete document.documentElement.dataset.theme;
+      window.localStorage.removeItem("paala.theme");
+    }
+  });
+
   test("menu opens with every page and marks the current one", () => {
     en(<SiteHeader />);
     fireEvent.click(screen.getByRole("button", { name: /Menu/ }));
-    for (const name of ["My fields", "Add a field", "Past frost night", "How it works", "Frost guide", "Help"]) {
+    for (const name of ["Track record", "How it works", "Frost guide", "Help", "Settings", "For judges"]) {
       expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
     }
     const current = screen.getAllByRole("link", { name: "Track record" });
@@ -76,9 +110,10 @@ describe("My fields", () => {
     push.mockReset();
   });
 
-  test("empty phone offers setup, and a bad ID is caught before navigating", () => {
+  test("empty account offers setup, and a bad ID is caught before navigating", async () => {
     en(<FieldsBoard />);
-    expect(screen.getByText(/No fields on this phone yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No fields in this account yet/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Open a field by its ID/, { selector: "summary" }));
     fireEvent.change(screen.getByLabelText(/Open a field by its ID/), { target: { value: "hello" } });
     fireEvent.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByText(/starts with f_/)).toBeInTheDocument();
@@ -90,6 +125,17 @@ describe("My fields", () => {
 });
 
 describe("Help", () => {
+  test("search narrows help answers and lets a farmer recover from no matches", () => {
+    en(<HelpView />);
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "telegram" } });
+    expect(screen.getByText(CONTENT.en.help.faqs[0].q)).toBeInTheDocument();
+    expect(screen.queryByText(CONTENT.en.help.faqs[5].q)).toBeNull();
+    fireEvent.change(search, { target: { value: "zzz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Show all questions" }));
+    expect(screen.getByText(CONTENT.en.help.faqs[5].q)).toBeInTheDocument();
+  });
+
   test("every question is listed", () => {
     en(<HelpView />);
     for (const f of CONTENT.en.help.faqs) expect(screen.getByText(f.q)).toBeInTheDocument();

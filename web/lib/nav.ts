@@ -15,8 +15,10 @@ export const PRIMARY_NAV: NavItem[] = [
 
 export const LEARN_NAV: NavItem[] = [
   { href: "/how-it-works", label: "navHow" },
+  { href: "/area", label: "areaMap" },
   { href: "/guide", label: "navGuide" },
   { href: "/help", label: "navHelp" },
+  { href: "/judges", label: "judgePage" },
 ];
 
 export function isActive(pathname: string | null, href: string): boolean {

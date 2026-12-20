@@ -15,7 +15,7 @@ export function IntroTopBar({ onSkip }: { onSkip: () => void }) {
       <button
         type="button"
         onClick={onSkip}
-        className="shrink-0 rounded-full border border-white/40 bg-black/20 px-4 py-2 text-sm font-semibold text-white backdrop-blur hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8e1ff]"
+        className="shrink-0 rounded-full border border-white/40 bg-white/80 px-4 py-2 text-sm font-semibold text-white backdrop-blur hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8e1ff]"
       >
         {t("introSkip")} →
       </button>

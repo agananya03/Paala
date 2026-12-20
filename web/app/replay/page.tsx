@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createReplay, getRun } from "../../lib/api";
+// Demo nights replay without an account: the public routes only take a night from PRESETS and use
+// the same field as BASE_REPLAY (infra/functions/api/src/handlers/publicReplay.ts).
+import { createDemoReplay as createReplay, getDemoRun as getRun } from "../../lib/api";
 import { useLanguage, type MessageKey } from "../../lib/i18n";
 import type { ReplayRequest, RunResponse } from "../../lib/types";
 import ReplayChart from "../../components/ReplayChart";
 import LevelBadge from "../../components/LevelBadge";
 import NightTimeline from "../../components/NightTimeline";
 import { adviceText, verdictStyle, verdictText } from "../../lib/advice";
-import PageBand from "../../components/scene/PageBand";
+import PageIntro from "../../components/PageIntro";
 import { frostAmount } from "../../lib/introTimeline";
 import { useSceneFrost } from "../../lib/sceneState";
 
@@ -33,7 +35,7 @@ const PRESETS: Preset[] = [
 ];
 
 export default function ReplayPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<RunResponse | null>(null);
   const [running, setRunning] = useState(false);
@@ -98,11 +100,11 @@ export default function ReplayPage() {
   useSceneFrost(output?.summary.minCanopy != null ? frostAmount(output.summary.minCanopy) : null);
 
   return (
-    <div className="space-y-5">
-      <PageBand title={t("replayTitle")} intro={t("replayIntro")} />
+    <div className="reading-page space-y-5">
+      <PageIntro title={t("replayTitle")} intro={t("replayIntro")} />
 
       <section className="glass p-5">
-        <h2 className="text-base font-semibold text-white">{t("replayStoryTitle")}</h2>
+        <h2 className="text-xl font-semibold text-white">{t("replayStoryTitle")}</h2>
         <ol className="mt-3 grid gap-3 text-sm text-white/85 sm:grid-cols-3">
           {(["replayStory1", "replayStory2", "replayStory3"] as const).map((key, i) => (
             <li key={key} className="flex gap-3">
@@ -120,7 +122,7 @@ export default function ReplayPage() {
             type="button"
             disabled={running}
             onClick={() => void startReplay(preset.request)}
-            className="glass-button font-mono"
+            className="glass-button min-h-12 font-semibold"
           >
             {t(preset.labelKey)}
           </button>
@@ -158,7 +160,7 @@ export default function ReplayPage() {
               <p className="text-sm text-white/80">{t("replaySaidAt", { date: run.night })}</p>
               <div className={`${verdictStyle[output.summary.level] || "glass text-white"} p-5`}>
                 <p className="text-2xl font-bold leading-tight">{verdictText(output, t)}</p>
-                <p className="mt-2 text-lg font-semibold leading-7">{adviceText(output, t)}</p>
+                <p className="mt-2 text-lg font-semibold leading-7">{adviceText(output, t, lang)}</p>
               </div>
               <NightTimeline output={output} />
               {observed && (

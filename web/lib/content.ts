@@ -84,32 +84,32 @@ const en: SiteContent = {
       "Every evening Paala turns free weather forecasts into one decision for your field: is frost likely to reach the crop tonight, and if so, what to do and by when.",
     steps: [
       {
-        title: "4:30 PM: forecasts for your exact spot",
-        body: "Paala fetches the ECMWF forecast and 71 ensemble forecasts (GEFS and ICON-EPS) from Open-Meteo for your field's location. The ensemble shows how sure the forecast is.",
+        title: "Check the weather near your field",
+        body: "Each afternoon Paala compares several weather forecasts for your location. If they disagree, the outlook is less certain.",
       },
       {
-        title: "Correct the forecast's known mistakes",
-        body: "On clear, still winter nights in north-west India, weather models usually run too warm. Paala corrects for this with a correction learned from 22,126 station-nights at 23 IMD stations over 8 winters.",
+        title: "Check for local cold spots",
+        body: "On clear, still nights, the forecast can be warmer than the temperature recorded nearby. Paala uses readings from past winters to adjust for that difference.",
       },
       {
-        title: "From air temperature to crop temperature",
-        body: "Forecasts give the air temperature 2 m above the ground. On clear, calm, dry nights leaves lose heat to the sky and get colder than that. Paala estimates how much colder from cloud, wind, humidity and soil.",
+        title: "Estimate how cold the leaves could get",
+        body: "Weather services measure air temperature above the ground. On clear nights the leaves can be colder. Wind, cloud cover, humidity and soil conditions help estimate the difference.",
       },
       {
-        title: "How sensitive is your crop right now?",
-        body: "From your sowing date and the daily temperatures since, Paala works out the crop stage. Flowering and pod forming are the most sensitive.",
+        title: "Check how far the crop has grown",
+        body: "Your sowing date helps estimate the growth stage. For mustard, frost is especially damaging when flowers and young pods are forming.",
       },
       {
-        title: "Decide in two stages, inside your power hours",
-        body: "Paala looks at tonight and the next two nights. If a night ahead looks risky, it first says “get the soil ready”: wet dry soil in your power hours a day before, so it drains (FAO). On the night itself it warns when the chance of frost reaches 20%. At that level one light irrigation costs less than the crop it is expected to save, and Paala fits the time into your power hours.",
+        title: "Check when the pump can run",
+        body: "Paala checks the next two nights as well as tonight. If it recommends irrigation, it compares the latest start time with your electricity hours and flags a conflict.",
       },
       {
-        title: "Tell you the way you can hear it",
-        body: "A Telegram message with a Hindi voice note, an email, or a phone call. An AI makes the wording simpler, but a guard rejects any change to a number, so you only ever hear the model's own times and temperatures.",
+        title: "Read or hear the warning",
+        body: "Open your field and tap Listen. If you set up alerts, you can also receive a message or a call.",
       },
       {
-        title: "Learn from your morning",
-        body: "The next morning Paala asks: did you see frost? what did you do? any damage? Your answers show how your field differs from the forecast, and Paala adjusts to it over time.",
+        title: "Compare the warning with what you saw",
+        body: "After 8 AM, open Past nights to record whether you saw frost and what you did. You can compare your report with the forecast.",
       },
     ],
     checkedTitle: "What has been checked",
@@ -166,7 +166,7 @@ const en: SiteContent = {
         title: "The morning after",
         points: [
           "Look at the flowers and young pods over the next 2–3 days.",
-          "Answer Paala's morning question (Telegram buttons or phone keys). It is how Paala learns your field.",
+          "Report what you saw in Past nights or reply to the Telegram check-in.",
           "For heavy damage, keep photos and inform the patwari or tehsil. Photos sent to Paala are not an insurance or compensation claim.",
         ],
       },
@@ -197,11 +197,11 @@ const en: SiteContent = {
       },
       {
         q: "Paala warned me and no frost came. Why?",
-        a: "Paala warns from a 20% chance, because one light irrigation costs much less than a frosted crop. That means some warnings will not come true: on test nights, about 1–2 false alarms per field per winter. The Past nights tab and the track record show these openly.",
+        a: "Weather can change after a warning and neighbouring fields can cool differently. A warning means frost is possible. Check the latest forecast before deciding what to do.",
       },
       {
         q: "Why does Paala ask me questions in the morning?",
-        a: "Forecasts are made for a 9 km square, but frost differs field by field. Your answers (frost seen? what did you do? damage?) teach Paala how your field differs. Everyone gets the same thanks whatever they answer.",
+        a: "Open Past nights after 8 AM. Record what you saw and what you did so you can compare it with the warning. These reports do not automatically retrain the model.",
       },
       {
         q: "How do I stop alerts?",
@@ -217,7 +217,7 @@ const en: SiteContent = {
       "Your field: name, location, crop, sowing date, power hours, language.",
       "Only if you give them: email, mobile number and whether you agreed to calls; your Telegram chat after you press Start.",
       "Alerts sent, your morning answers, and photo references (the photos stay on Telegram).",
-      "Voice files are deleted after 30 days. The list of your fields on this phone stays in this browser only.",
+      "Voice files are deleted after 30 days. Your saved fields belong to your account. This browser remembers your selected city and display preferences.",
     ],
   },
   record: {
@@ -266,32 +266,32 @@ const hi: SiteContent = {
       "हर शाम पाला मुफ़्त मौसम अनुमानों को आपके खेत के लिए एक फ़ैसले में बदलता है: क्या आज रात पाला फसल तक पहुँच सकता है, और अगर हाँ, तो क्या करें और कब तक।",
     steps: [
       {
-        title: "शाम 4:30: आपके खेत की जगह का अनुमान",
-        body: "पाला Open-Meteo से आपके खेत की जगह के लिए ECMWF का अनुमान और 71 और अनुमान (GEFS और ICON-EPS) लेता है। इनसे पता चलता है कि अनुमान कितना पक्का है।",
+        title: "खेत के पास का मौसम देखें",
+        body: "हर दोपहर पाला आपके खेत की जगह के लिए कई मौसम अनुमानों की तुलना करता है। अगर उनमें बड़ा फ़र्क है, तो अनुमान कम पक्का है।",
       },
       {
-        title: "अनुमान की जानी-पहचानी गलती सुधारना",
-        body: "उत्तर-पश्चिम भारत में साफ़, शांत सर्दी की रातों में मौसम मॉडल अक्सर ज़्यादा गरम बताते हैं। पाला इसे सुधारता है। यह सुधार 23 IMD स्टेशनों की 8 सर्दियों की 22,126 रातों से सीखा गया है।",
+        title: "पिछली सर्दियों से तुलना करें",
+        body: "साफ़ आसमान और कम हवा वाली रातों में कई बार अनुमान से ज़्यादा ठंड पड़ती है। पाला पुरानी रातों के माप देखकर इस फ़र्क को ध्यान में रखता है।",
       },
       {
-        title: "हवा के तापमान से फसल का तापमान",
-        body: "अनुमान ज़मीन से 2 मीटर ऊपर हवा का तापमान बताते हैं। साफ़, शांत, सूखी रातों में पत्तियाँ आसमान की ओर गर्मी खोती हैं और उससे ज़्यादा ठंडी हो जाती हैं। पाला बादल, हवा, नमी और मिट्टी से अंदाज़ा लगाता है कि कितनी ज़्यादा।",
+        title: "पत्तों पर कितनी ठंड होगी?",
+        body: "मौसम का तापमान ज़मीन से ऊपर की हवा का होता है। पत्ते इससे ज़्यादा ठंडे हो सकते हैं। पाला हवा, बादल, नमी और मिट्टी की मदद से इसका अंदाज़ा लगाता है।",
       },
       {
-        title: "अभी आपकी फसल कितनी नाज़ुक है?",
-        body: "बुवाई की तारीख और तब से रोज़ के तापमान से पाला फसल की अवस्था निकालता है। फूल और फली बनने का समय सबसे नाज़ुक होता है।",
+        title: "फसल कितनी बढ़ी है?",
+        body: "बुवाई की तारीख से पता चलता है कि फसल कितनी बढ़ी होगी। सरसों में फूल और छोटी फलियाँ आने पर पाले का नुकसान ज़्यादा हो सकता है।",
       },
       {
-        title: "दो चरणों में फ़ैसला, आपकी बिजली के समय में",
-        body: "पाला आज रात और अगली दो रातें देखता है। अगर आगे की कोई रात खतरनाक लगे, तो पहले कहता है “मिट्टी तैयार करें”: एक दिन पहले बिजली के समय में सूखी मिट्टी को गीला करें, ताकि पानी नीचे बैठ जाए (FAO)। उसी रात, पाले की संभावना 20% होने पर चेतावनी देता है। उस स्तर पर एक हल्की सिंचाई का खर्च बचने वाली फसल से कम होता है, और पाला समय को आपकी बिजली के घंटों में बिठाता है।",
+        title: "पंप चलाने का समय देखें",
+        body: "पाला आज रात के साथ अगली दो रातों का मौसम भी देखता है। सिंचाई की ज़रूरत हो तो पाला बताता है कि बिजली समय पर मिलेगी या नहीं।",
       },
       {
-        title: "आप तक उस तरह जो आप सुन सकें",
-        body: "Telegram संदेश और हिंदी आवाज़, ईमेल, या फ़ोन कॉल। AI शब्दों को आसान बनाता है, पर एक जाँच किसी भी अंक के बदलाव को रोक देती है, इसलिए आप हमेशा मॉडल के अपने समय और तापमान ही सुनते हैं।",
+        title: "सलाह पढ़ें या सुनें",
+        body: "अपना खेत खोलें और सुनें दबाएँ। अगर आपने सूचनाएँ चालू की हैं तो आपको संदेश या फ़ोन भी आ सकता है।",
       },
       {
-        title: "आपकी सुबह से सीखना",
-        body: "अगली सुबह पाला पूछता है: पाला दिखा? आपने क्या किया? नुकसान हुआ? आपके जवाब बताते हैं कि आपका खेत अनुमान से कैसे अलग है, और पाला समय के साथ उसके हिसाब से ढलता है।",
+        title: "सुबह का हाल दर्ज करें",
+        body: "सुबह 8 बजे के बाद पिछली रातें खोलें। बताएं कि पाला पड़ा या नहीं और आपने क्या किया। अपना जवाब और उस रात का अनुमान साथ देखें।",
       },
     ],
     checkedTitle: "क्या जाँचा गया है",
@@ -348,7 +348,7 @@ const hi: SiteContent = {
         title: "अगली सुबह",
         points: [
           "अगले 2–3 दिन फूलों और छोटी फलियों को देखें।",
-          "पाला के सुबह वाले सवाल का जवाब दें (Telegram बटन या फ़ोन के बटन)। इसी से पाला आपका खेत सीखता है।",
+          "सुबह पिछली रातें खोलकर या Telegram पर बताएं कि पाला पड़ा या नहीं।",
           "भारी नुकसान हो तो फ़ोटो रखें और पटवारी या तहसील को बताएँ। पाला को भेजी फ़ोटो बीमा या मुआवज़े का दावा नहीं है।",
         ],
       },
@@ -379,11 +379,11 @@ const hi: SiteContent = {
       },
       {
         q: "पाला ने चेताया और पाला नहीं पड़ा। क्यों?",
-        a: "पाला 20% संभावना से ही चेताता है, क्योंकि एक हल्की सिंचाई पाले से खराब फसल से बहुत सस्ती है। इसलिए कुछ चेतावनियाँ सच नहीं होंगी: जाँच की रातों में हर खेत पर हर सर्दी लगभग 1–2 गलत चेतावनियाँ। “पिछली रातें” टैब और रिकॉर्ड इन्हें खुलकर दिखाते हैं।",
+        a: "चेतावनी के बाद मौसम बदल सकता है। पास के दो खेतों में भी ठंड अलग हो सकती है। चेतावनी का मतलब है कि पाला पड़ सकता है। कोई कदम उठाने से पहले ताज़ा अनुमान देखें।",
       },
       {
         q: "पाला सुबह सवाल क्यों पूछता है?",
-        a: "अनुमान 9 किलोमीटर के इलाके के लिए होते हैं, पर पाला हर खेत में अलग होता है। आपके जवाब (पाला दिखा? क्या किया? नुकसान?) पाला को सिखाते हैं कि आपका खेत कैसे अलग है। जवाब कुछ भी हो, सबको एक जैसा धन्यवाद मिलता है।",
+        a: "सुबह 8 बजे के बाद पिछली रातें खोलें। वहाँ लिखें कि पाला पड़ा या नहीं और आपने क्या किया। फिर आप उस रात की सलाह और खेत का हाल साथ देख पाएँगे।",
       },
       {
         q: "चेतावनी बंद कैसे करें?",
@@ -399,7 +399,7 @@ const hi: SiteContent = {
       "आपका खेत: नाम, जगह, फसल, बुवाई की तारीख, बिजली के घंटे, भाषा।",
       "सिर्फ़ अगर आप दें: ईमेल, मोबाइल नंबर और कॉल की सहमति; Start दबाने के बाद आपकी Telegram चैट।",
       "भेजी गई चेतावनियाँ, सुबह के जवाब, और फ़ोटो के संदर्भ (फ़ोटो Telegram पर ही रहती हैं)।",
-      "आवाज़ की फ़ाइलें 30 दिन बाद मिट जाती हैं। इस फ़ोन पर आपके खेतों की सूची सिर्फ़ इसी ब्राउज़र में रहती है।",
+      "आवाज़ की फ़ाइलें 30 दिन बाद मिट जाती हैं। खेत आपके खाते से जुड़े हैं। इस ब्राउज़र में चुना हुआ शहर और स्क्रीन की सेटिंग याद रहती है।",
     ],
   },
   record: {

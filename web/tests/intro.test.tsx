@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { chooseIntroMode, introModeOverride, type IntroEnv } from "../lib/introCapability";
 import {
   canopyTempAt,
@@ -71,15 +71,28 @@ describe("intro device check", () => {
 });
 
 describe("landing page with intro", () => {
+  test("a returning visitor can replay the intro", async () => {
+    window.sessionStorage.setItem("paala.introSeen", "1");
+    try {
+      render(<LanguageProvider initialLang="en"><LandingPage /></LanguageProvider>);
+      expect(screen.queryByRole("button", { name: /Skip intro/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /Watch the field tour/ }));
+      expect(await screen.findByRole("button", { name: /Skip intro/ })).toBeInTheDocument();
+    } finally {
+      window.sessionStorage.removeItem("paala.introSeen");
+    }
+  });
+
   test("jsdom (no WebGL) renders the static intro with Skip, then the home content", async () => {
     render(
       <LanguageProvider initialLang="en">
         <LandingPage />
       </LanguageProvider>,
     );
+
     expect((await screen.findAllByRole("button", { name: /Skip intro/ })).length).toBeGreaterThan(0);
     expect(screen.getByText("Start light irrigation before 10 PM.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "What Paala is not" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("What Paala is not"));
     expect(screen.getByText("Not an official IMD warning.")).toBeInTheDocument();
   });
 });

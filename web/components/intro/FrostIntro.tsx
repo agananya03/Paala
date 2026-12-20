@@ -179,7 +179,7 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
 
   if (mode === "static") {
     return (
-      <section data-lang={lang} aria-label={t("brand")} className="intro-bleed -mt-6 mb-10 bg-[#050914]">
+      <section data-lang={lang} aria-label={t("brand")} className="intro-bleed -mt-6 mb-10 bg-[#fff5d9]">
         <IntroPoster onSkip={skip} />
       </section>
     );
@@ -197,7 +197,7 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
       ref={sectionRef}
       data-lang={lang}
       aria-label={t("brand")}
-      className={`intro-bleed relative -mt-6 mb-10 text-white ${animated ? "intro-track" : "bg-[#050914]"}`}
+      className={`intro-bleed relative -mt-6 mb-10 text-white ${animated ? "intro-track" : "bg-[#fff5d9]"}`}
     >
       {/* Screen readers get the whole story at once; the animated copy below is aria-hidden. */}
       <div className="sr-only">
@@ -210,13 +210,13 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
       </div>
 
       <div ref={frameRef} className="intro-frame sticky top-0 overflow-hidden">
-        {/* Scene layers fade out at the end to reveal the same night field behind the whole site. */}
+        {/* Scene layers fade out at the end to reveal the warm page background. */}
         <div className="absolute inset-0" style={{ opacity: 1 - state.wipe }}>
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(120% 70% at 30% 100%, #2a3d63 0%, #0d1830 45%, #050914 100%), #050914",
+              "var(--tour-sky)",
           }}
         />
         <canvas
@@ -231,12 +231,12 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[55%]"
-          style={{ background: "linear-gradient(to bottom, rgba(5,9,20,0.75), rgba(5,9,20,0.35) 55%, transparent)" }}
+          style={{ background: "var(--tour-top)" }}
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%]"
-          style={{ background: "linear-gradient(to top, rgba(5,9,20,0.6), transparent)" }}
+          style={{ background: "var(--tour-bottom)" }}
         />
         {/* Leader line from the hero field to its label (positioned every frame). */}
         <div
@@ -284,7 +284,7 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
           {/* HUD readout */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between" aria-hidden="true">
             <div
-              className="w-full max-w-xs rounded-2xl bg-black/25 p-4 ring-1 ring-white/10 backdrop-blur-sm transition-opacity duration-500"
+              className="w-full max-w-xs rounded-2xl bg-white/90 p-4 ring-1 ring-white/10 backdrop-blur-sm transition-opacity duration-500"
               style={{ opacity: p < 0.14 ? 0 : 1 }}
             >
               <div className="flex justify-between gap-6 font-mono text-[10px] uppercase tracking-[0.18em] hud-track text-white/60">
@@ -297,12 +297,12 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
                   {state.canopyLabel}
                 </span>
               </div>
-              <div className="relative mt-3 h-1.5 rounded-full bg-white/10">
+              <div className="relative mt-3 h-1.5 rounded-full bg-emerald-900/10">
                 <div
                   className="absolute inset-y-0 left-0 rounded-full"
                   style={{ width: `${thermo * 100}%`, background: "linear-gradient(90deg, #f2c230, #a8e1ff)" }}
                 />
-                <div className="absolute -top-1 h-3.5 w-px bg-white/80" style={{ left: `${(8 / 9) * 100}%` }} />
+                <div className="absolute -top-1 h-3.5 w-px bg-emerald-900" style={{ left: `${(8 / 9) * 100}%` }} />
                 <span
                   className="absolute -top-5 -translate-x-1/2 font-mono text-[9px] text-white/70"
                   style={{ left: `${(8 / 9) * 100}%` }}
@@ -311,7 +311,7 @@ export default function FrostIntro({ onSeen }: { onSeen: () => void }) {
                 </span>
               </div>
             </div>
-            <p className="max-w-xs text-xs leading-5 text-white/70 sm:text-right">{t("footerDisclaimer")}</p>
+            <p className="tour-note max-w-xs rounded-xl px-3 py-1 text-xs leading-5 text-white/70 sm:text-right">{t("footerDisclaimer")}</p>
           </div>
 
           <div

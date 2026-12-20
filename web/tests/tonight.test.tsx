@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "../lib/i18n";
 import TonightView from "../components/TonightView";
 import liveJson from "../mocks/model-output-live.json";
@@ -36,16 +36,28 @@ describe("TonightView", () => {
     expect(screen.getByText("HIGH")).toBeInTheDocument();
     expect(screen.getAllByText("05:00").length).toBeGreaterThan(0); // readout and timeline
     expect(screen.getByText("−0.9 °C")).toBeInTheDocument();
-    expect(screen.getByText(/near the crop/)).toBeInTheDocument();
+    expect(within(document.querySelector("details")!).getByText(/near the crop/)).toBeInTheDocument();
     expect(screen.getByText("77%")).toBeInTheDocument();
-    expect(screen.getByText(/Start light irrigation before 22:00/)).toBeInTheDocument();
+    expect(screen.getByText(/Start light irrigation before 10 PM/)).toBeInTheDocument();
     expect(screen.getByText("Flowering")).toBeInTheDocument();
+  });
+
+  test("water constraint replaces the instruction and suppresses the original recording", () => {
+    renderView("en", { ...output, audioUrl: "/alert.mp3" });
+    fireEvent.click(screen.getByLabelText(/No water available/));
+    expect(screen.getByText(/Water is unavailable/)).toBeInTheDocument();
+    expect(screen.queryByText(/Start light irrigation/)).toBeNull();
+    expect(document.querySelector("audio")).toBeNull();
+    const saved = decodeURIComponent(screen.getByRole("link", { name: /offline reading/ }).getAttribute("href")!);
+    expect(saved).toContain(output.issuedAt);
+    expect(saved).not.toContain(field.name);
+    expect(saved).not.toContain("Start light irrigation");
   });
 
   test("renders Hindi labels and action", () => {
     renderView("hi");
     expect(screen.getByText("उच्च")).toBeInTheDocument();
-    expect(screen.getByText(/हल्की सिंचाई शुरू करें 22:00/)).toBeInTheDocument();
+    expect(screen.getByText(/रात 10 बजे से पहले हल्की सिंचाई शुरू करें/)).toBeInTheDocument();
     expect(screen.getByText("फूल आना")).toBeInTheDocument();
   });
 
@@ -57,8 +69,11 @@ describe("TonightView", () => {
     };
     renderView("en", conflict);
     expect(screen.getByText("Frost likely tonight")).toBeInTheDocument();
-    expect(screen.getByText(/your power window comes too late/)).toBeInTheDocument();
+    expect(screen.getByText(/power comes too late/)).toBeInTheDocument();
     expect(screen.getByLabelText("Play alert audio")).toBeInTheDocument();
+    const details = document.querySelector("details")!;
+    expect(details.open).toBe(false);
+    fireEvent.click(details.querySelector("summary")!);
     expect(screen.getByRole("img", { name: /Power 18:00–23:00, Irrigate by 22:00, Frost from 02:00, Coldest 05:00/ })).toBeInTheDocument();
     expect(screen.getByText("Clear sky")).toBeInTheDocument();
     expect(screen.getByText("Crop is flowering (most sensitive)")).toBeInTheDocument();
@@ -67,7 +82,7 @@ describe("TonightView", () => {
   test("a stale forecast shows the notice and no advice", () => {
     renderView("en", { ...output, stale: true, audioUrl: "https://example.org/old.mp3" });
     expect(document.querySelector("audio")).toBeNull();
-    expect(screen.getByRole("alert")).toHaveTextContent("Data is old: no advice right now.");
+    expect(screen.getByRole("alert")).toHaveTextContent("This forecast is out of date.");
     expect(screen.queryByText(/Start light irrigation/)).not.toBeInTheDocument();
     expect(screen.queryByText("Frost likely tonight")).not.toBeInTheDocument();
   });

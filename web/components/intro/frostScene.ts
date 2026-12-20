@@ -36,10 +36,16 @@ const FIELD = 8; // metres per side (scaled-down plot)
 const GAP = 1.4;
 const GRID = 7; // 7 × 7 fields, hero in the middle
 
-const NIGHT_SKY_TOP = new THREE.Color("#050914");
-const DUSK_HORIZON = new THREE.Color("#a5583a");
-const NIGHT_HORIZON = new THREE.Color("#22345a");
-const FROST_HORIZON = new THREE.Color("#3a5578");
+const daylight = {
+  top: new THREE.Color("#8bcbd8"), dusk: new THREE.Color("#ffe6ad"),
+  night: new THREE.Color("#426589"), frost: new THREE.Color("#78abc1"),
+  fog: new THREE.Color("#82ac91"), ground: new THREE.Color("#63924d"),
+};
+const moonlight = {
+  top: new THREE.Color("#081428"), dusk: new THREE.Color("#845149"),
+  night: new THREE.Color("#183750"), frost: new THREE.Color("#467694"),
+  fog: new THREE.Color("#0c2330"), ground: new THREE.Color("#23443e"),
+};
 
 /** Gentle dunes outside the flat field block (Shekhawati sand). */
 function groundHeight(x: number, z: number): number {
@@ -94,8 +100,9 @@ const POINT_FRAG = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
-    float a = smoothstep(0.5, 0.05, d);
-    gl_FragColor = vec4(vColor * a * vFog, 1.0);
+    float a = 1.0 - smoothstep(0.05, 0.5, d);
+    gl_FragColor = vec4(vColor, a * vFog);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -115,6 +122,7 @@ const SKY_FRAG = /* glsl */ `
     float h = clamp(vDir.y, -0.1, 1.0);
     float t = pow(smoothstep(-0.05, 0.55, h), 0.7);
     gl_FragColor = vec4(mix(uHorizon, uTop, t), 1.0);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -146,8 +154,7 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const fog = new THREE.FogExp2(NIGHT_HORIZON.clone(), 0.006);
-  const FOG_TINT = new THREE.Color("#0b1020");
+  const fog = new THREE.FogExp2(daylight.night.clone(), 0.006);
   scene.fog = fog;
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 900);
@@ -159,7 +166,7 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
   const rand = mulberry32(2026_01_24);
 
   // ── Sky dome ───────────────────────────────────────────────────────────────
-  const skyUniforms = { uTop: { value: NIGHT_SKY_TOP.clone() }, uHorizon: { value: DUSK_HORIZON.clone() } };
+  const skyUniforms = { uTop: { value: daylight.top.clone() }, uHorizon: { value: daylight.dusk.clone() } };
   const sky = new THREE.Mesh(
     track(new THREE.SphereGeometry(500, 32, 16)),
     track(
@@ -201,16 +208,15 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
   scene.add(moon);
 
   // ── Lights ─────────────────────────────────────────────────────────────────
-  const hemi = new THREE.HemisphereLight("#41557f", "#1a130b", 0.9);
+  const hemi = new THREE.HemisphereLight("#fffadc", "#bfce8b", 0.9);
   scene.add(hemi);
-  const moonLight = new THREE.DirectionalLight("#9fb6ff", 1.1);
+  const moonLight = new THREE.DirectionalLight("#fff4cf", 1.1);
   moonLight.position.set(-150, 120, -330);
   scene.add(moonLight);
 
   // ── Ground ─────────────────────────────────────────────────────────────────
-  const groundMat = track(new THREE.MeshLambertMaterial({ color: "#3b3326" }));
-  const groundBase = new THREE.Color("#3b3326");
-  const groundFrost = new THREE.Color("#7f93ad");
+  const groundMat = track(new THREE.MeshLambertMaterial({ color: "#63924d" }));
+  const groundFrost = new THREE.Color("#93bbca");
   {
     const segments = lite ? 80 : 140;
     const geo = track(new THREE.PlaneGeometry(420, 420, segments, segments));
@@ -293,7 +299,7 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
         uniforms: pointUniforms,
         vertexShader: POINT_VERT,
         fragmentShader: POINT_FRAG,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
         depthWrite: false,
         transparent: true,
       }),
@@ -310,7 +316,7 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
   }
 
   // ── Hero field: outline, pin beam, pulse ring ──────────────────────────────
-  const frostCyan = new THREE.Color("#a8e1ff");
+  const frostCyan = new THREE.Color("#057c94");
   const heroOutlineMat = track(new THREE.LineBasicMaterial({ color: frostCyan, transparent: true, opacity: 0 }));
   {
     const h = FIELD / 2 + 0.2;
@@ -325,7 +331,7 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
     scene.add(new THREE.LineLoop(geo, heroOutlineMat));
   }
   const beamMat = track(
-    new THREE.MeshBasicMaterial({ color: frostCyan, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: frostCyan, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false }),
   );
   const beam = new THREE.Mesh(track(new THREE.CylinderGeometry(0.02, 0.06, 16, 12, 1, true)), beamMat);
   beam.position.set(0, 8, 0);
@@ -336,7 +342,7 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       depthWrite: false,
     }),
   );
@@ -348,7 +354,7 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
   // ── Frost crystals on the hero field ───────────────────────────────────────
   const crystalCount = Math.min(lite ? 450 : 1100, heroPlants.length);
   const crystalMat = track(
-    new THREE.MeshBasicMaterial({ color: "#dff3ff", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: "#dff3ff", transparent: true, opacity: 0.9, blending: THREE.NormalBlending, depthWrite: false }),
   );
   const crystals = new THREE.InstancedMesh(track(new THREE.OctahedronGeometry(1, 0)), crystalMat, crystalCount);
   crystals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -448,18 +454,24 @@ export function createFrostScene(canvas: HTMLCanvasElement, { lite, subjectOffse
 
       // Sky: dusk → deep night → frosty blue haze
       const night = smoothstep(0.02, 0.4, p);
-      horizon.copy(DUSK_HORIZON).lerp(NIGHT_HORIZON, night).lerp(FROST_HORIZON, frost * 0.7);
+      const dark = document.documentElement.dataset.theme === "dark";
+      const palette = dark ? moonlight : daylight;
+      // The story follows sunset regardless of the UI theme.
+      const duskToNight = dark ? 1 : night;
+      skyUniforms.uTop.value.copy(palette.top).lerp(moonlight.top, duskToNight);
+      horizon.copy(palette.dusk).lerp(palette.night, night).lerp(palette.frost, frost * 0.7);
       skyUniforms.uHorizon.value.copy(horizon);
       // Land fades into a darker tint of the sky, so the horizon glows above it.
-      fog.color.copy(horizon).lerp(FOG_TINT, 0.45 - frost * 0.25);
+      fog.color.copy(horizon).lerp(palette.fog, 0.45 - frost * 0.25).lerp(moonlight.fog, night * 0.4);
       fog.density = 0.006 + night * 0.004 + frost * 0.018 + smoothstep(0.88, 1, p) * 0.05;
       pointUniforms.uFogDensity.value = fog.density;
-      hemi.intensity = 0.9 - night * 0.35 + frost * 0.3;
+      moonLight.intensity = 1.1 - 0.65 * duskToNight;
+      hemi.intensity = (2.35 - 1.52 * duskToNight) - night * 0.35 + frost * 0.3;
 
       // Fields
       pointUniforms.uTime.value = time;
       pointUniforms.uFrost.value = frost;
-      groundMat.color.copy(groundBase).lerp(groundFrost, frost * 0.55);
+      groundMat.color.copy(palette.ground).lerp(moonlight.ground, night).lerp(groundFrost, frost * (dark ? 0.25 : 0.36));
 
       // Pin, outline and pulse appear when Paala "picks" one field
       const pin = smoothstep(0.2, 0.3, p) * (1 - smoothstep(0.42, 0.54, p));

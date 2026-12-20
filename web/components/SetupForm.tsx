@@ -2,17 +2,20 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import CropArt from "./CropArt";
+import FieldHelpers from "./FieldHelpers";
+import { useRef, useState } from "react";
+import ListenButton from "./ListenButton";
 import { QRCodeSVG } from "qrcode.react";
 import { createField } from "../lib/api";
 import { useLanguage } from "../lib/i18n";
-import { rememberField } from "../lib/myFields";
 import { daysBetween } from "../lib/nightTime";
 import type { Crop, FieldCreatedResponse } from "../lib/types";
 import { normalisePhone } from "./FieldSettings";
-import PageBand from "./scene/PageBand";
+import PageIntro from "./PageIntro";
 
-const STEPS = ["stepWhere", "stepCrop", "stepPower"] as const;
+const STEPS = ["stepWhere", "stepCrop", "stepWhen", "stepPower", "stepAlerts"] as const;
+const crops = ["mustard", "wheat", "potato", "chickpea"] as const;
 
 function todayIst(now = new Date()): string {
   return new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10);
@@ -28,12 +31,13 @@ const inputClass =
 
 export default function SetupForm() {
   const { lang, t } = useLanguage();
-  const [name, setName] = useState("Rameshwar's field");
-  const [lat, setLat] = useState(27.99);
-  const [lon, setLon] = useState(74.95);
-  const [crop, setCrop] = useState<Crop>("mustard");
-  // Pre-fill a typical mustard sowing (about 45 days ago) instead of a fixed date that goes stale.
-  const [sowingDate, setSowingDate] = useState(() => todayIst(new Date(Date.now() - 45 * 86400000)));
+  const [name, setName] = useState("");
+  const [pinVersion, setPinVersion] = useState(0);
+  const [lat, setLat] = useState("");
+  const [lon, setLon] = useState("");
+  const [crop, setCrop] = useState<Crop | null>(null);
+  const [sowingDate, setSowingDate] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
   const [powerStart, setPowerStart] = useState("18:00");
   const [powerEnd, setPowerEnd] = useState("23:00");
   const [email, setEmail] = useState("");
@@ -46,6 +50,16 @@ export default function SetupForm() {
   const [result, setResult] = useState<FieldCreatedResponse | null>(null);
 
   const sownDays = sowingDate ? daysBetween(sowingDate, todayIst()) : null;
+  const locationReady = !!lat && !!lon && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lon)) <= 180;
+  const hints = [t("fieldName") + ". " + t("mapHint"), crops.map(c => t(c)).join(", "),
+    t("sowingDate"), t("powerWindowStart") + ". " + t("powerWindowEnd"),
+    t("phoneHint") + ". " + t("callOptInLabel") + ". " + t("emailOptional")];
+
+  function move(to: number) {
+    setError(null);
+    setStep(to);
+    requestAnimationFrame(() => heading.current?.focus());
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -56,7 +70,10 @@ export default function SetupForm() {
         setError(t("setupError"));
         return;
       }
-      setStep(step + 1);
+      if (step === 0 && !locationReady) return setError(t("pickPlace"));
+      if (step === 1 && !crop) return setError(t("cropHint"));
+      if (step === 2 && (sownDays === null || sownDays < 0)) return setError(t("sownFuture"));
+      move(step + 1);
       return;
     }
     const cleanedPhone = phone.trim() ? normalisePhone(phone) : null;
@@ -65,7 +82,7 @@ export default function SetupForm() {
       return;
     }
     setPhoneError(false);
-    if (!name.trim()) {
+    if (!name.trim() || !locationReady || !crop || !sowingDate) {
       setError(t("setupError"));
       return;
     }
@@ -82,7 +99,6 @@ export default function SetupForm() {
         ...(email.trim() ? { email: email.trim() } : {}),
         ...(cleanedPhone ? { phone: cleanedPhone, callOptIn } : {}),
       });
-      rememberField(created.fieldId, name.trim());
       setResult(created);
     } catch {
       setError(t("setupError"));
@@ -92,12 +108,12 @@ export default function SetupForm() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageBand title={t("setupTitle")} intro={t("setupIntro")} />
+    <div className="reading-page space-y-6">
+      <PageIntro title={t("setupTitle")} intro={t("setupIntro")} />
 
       {result ? (
         <section className="glass-advice p-5">
-          <h2 className="text-2xl font-bold text-white">✓ {t("successTitle")}</h2>
+          <h2 className="farm-success text-2xl font-bold text-white">✓ {t("successTitle")}</h2>
           <p className="mt-1 text-sm text-white/85">{t("successIntro")}</p>
           <h3 className="mt-5 text-base font-semibold text-white">1 · {t("successStep1")}</h3>
           <p className="mt-1 text-sm text-white/80">{t("telegramHint")}</p>
@@ -136,10 +152,11 @@ export default function SetupForm() {
             <p className="hud-label">{t("stepOf", { n: step + 1 })}</p>
             <div className="mt-2 flex gap-1" aria-hidden="true">
               {STEPS.map((key, i) => (
-                <span key={key} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-white" : "bg-white/15"}`} />
+                <span key={key} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-lime-200" : "bg-white/15"}`} />
               ))}
             </div>
-            <h2 id="setup-step-title" className="mt-3 text-xl font-semibold text-white">{t(STEPS[step])}</h2>
+            <h2 ref={heading} tabIndex={-1} id="setup-step-title" className="my-4 scroll-mt-8 text-2xl font-semibold text-white">{t(STEPS[step])}</h2>
+            <ListenButton text={[t(STEPS[step]), hints[step], error].filter(Boolean).join(". ")} />
           </div>
 
           {step === 0 && (
@@ -152,45 +169,58 @@ export default function SetupForm() {
               </div>
               <div>
                 <p className="mb-1 text-sm font-medium text-white/85">{t("mapHint")}</p>
-                <MapPin lat={lat} lon={lon} onPick={(newLat, newLon) => { setLat(newLat); setLon(newLon); }} />
+                <FieldHelpers name={setName} locate={(a, b) => {
+                  setLat(a.toFixed(5));
+                  setLon(b.toFixed(5));
+                  setError(null);
+                  setPinVersion(v => v + 1);
+                }} />
+                <MapPin key={pinVersion} lat={locationReady ? Number(lat) : 27.99} lon={locationReady ? Number(lon) : 74.95}
+                  selected={locationReady} onPick={(a, b) => { setLat(String(a)); setLon(String(b)); setError(null); }} />
+                {locationReady && <p className="mt-2 text-emerald-200" role="status">✓ {t("placeReady")}</p>}
               </div>
+              <details>
+              <summary className="cursor-pointer py-3 text-sky-100">{t("manualLocation")}</summary>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="lat" className="mb-1 block text-sm font-medium text-white/85">{t("latitude")}</label>
-                  <input id="lat" className={inputClass} type="number" step="0.0001" min={-90} max={90} value={lat} onChange={(e) => setLat(Number(e.target.value))} />
+                  <input id="lat" className={inputClass} type="number" step="any" min={-90} max={90} value={lat} onChange={(e) => setLat(e.target.value)} />
                 </div>
                 <div>
                   <label htmlFor="lon" className="mb-1 block text-sm font-medium text-white/85">{t("longitude")}</label>
-                  <input id="lon" className={inputClass} type="number" step="0.0001" min={-180} max={180} value={lon} onChange={(e) => setLon(Number(e.target.value))} />
+                  <input id="lon" className={inputClass} type="number" step="any" min={-180} max={180} value={lon} onChange={(e) => setLon(e.target.value)} />
                 </div>
               </div>
+              </details>
             </>
           )}
 
           {step === 1 && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="crop" className="mb-1 block text-sm font-medium text-white/85">{t("crop")}</label>
-                <select id="crop" className={inputClass} value={crop} onChange={(e) => setCrop(e.target.value as Crop)}>
-                  <option value="mustard">{t("mustard")}</option>
-                  <option value="potato">{t("potato")}</option>
-                  <option value="chickpea">{t("chickpea")}</option>
-                  <option value="wheat">{t("wheat")}</option>
-                </select>
-              </div>
+            <div className="grid grid-cols-2 gap-3" role="group" aria-label={t("crop")}>
+              {crops.map(c => (
+                <button key={c} type="button" aria-pressed={crop === c}
+                  onClick={() => { setCrop(c); setError(null); }}
+                  className={`rounded-2xl border-2 px-3 py-5 text-xl font-bold ${crop === c ? "border-emerald-200 bg-emerald-950 text-emerald-50" : "border-white/20 bg-white/5 text-white"}`}>
+                  <CropArt crop={c} />
+                  {crop === c && <span aria-hidden="true">✓ </span>}{t(c)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {step === 2 && (
               <div>
                 <label htmlFor="sowing-date" className="mb-1 block text-sm font-medium text-white/85">{t("sowingDate")}</label>
-                <input id="sowing-date" className={inputClass} type="date" value={sowingDate} onChange={(e) => setSowingDate(e.target.value)} required aria-describedby="sown-ago" />
+                <input id="sowing-date" className={inputClass} type="date" max={todayIst()} value={sowingDate} onChange={(e) => setSowingDate(e.target.value)} required aria-describedby="sown-ago" />
                 {sownDays !== null && (
                   <p id="sown-ago" className={`mt-1 text-sm ${sownDays < 0 ? "text-amber-200" : "text-white/70"}`}>
                     {sownDays < 0 ? t("sownFuture") : t("sownAgo", { days: sownDays })}
                   </p>
                 )}
               </div>
-            </div>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -202,6 +232,10 @@ export default function SetupForm() {
                   <input id="power-end" className={inputClass} type="time" value={powerEnd} onChange={(e) => setPowerEnd(e.target.value)} required />
                 </div>
               </div>
+            </>
+          )}
+          {step === 4 && (
+            <>
               <div>
                 <label htmlFor="phone" className="mb-1 block text-sm font-medium text-white/85">{t("phoneLabel")}</label>
                 <input
@@ -247,7 +281,7 @@ export default function SetupForm() {
             {step > 0 && (
               <button
                 type="button"
-                onClick={() => { setError(null); setStep(step - 1); }}
+                onClick={() => move(step - 1)}
                 className="rounded-xl border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
               >
                 {t("back")}
