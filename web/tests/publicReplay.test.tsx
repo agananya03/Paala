@@ -6,6 +6,7 @@ import AccountGate from "../components/AccountGate";
 vi.mock("next/navigation", () => ({ usePathname: () => "/replay" }));
 vi.mock("../lib/session", () => ({
   configured: false,
+  demoNoAuth: false,
   apiBase: "https://api.example.test",
   accessToken: async () => null,
 }));

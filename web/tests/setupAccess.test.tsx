@@ -8,6 +8,7 @@ const signIn = vi.fn();
 vi.mock("next/navigation", () => ({ usePathname: () => path }));
 vi.mock("../lib/session", () => ({
   configured: true,
+  demoNoAuth: false,
   accessToken: async () => null,
   onExpired: () => () => {},
   signIn: (...args: unknown[]) => signIn(...args),

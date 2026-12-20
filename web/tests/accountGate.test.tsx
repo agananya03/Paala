@@ -4,7 +4,7 @@ import { LanguageProvider } from "../lib/i18n";
 import AccountGate from "../components/AccountGate";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/fields" }));
-vi.mock("../lib/session", () => ({ configured: false }));
+vi.mock("../lib/session", () => ({ configured: false, demoNoAuth: false }));
 
 test("no account configuration never exposes private children or sample data", () => {
   render(<LanguageProvider initialLang="en">

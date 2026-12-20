@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { accessToken, configured, onExpired, signIn, signOut } from "../lib/session";
+import { accessToken, configured, demoNoAuth, onExpired, signIn, signOut } from "../lib/session";
 import { useLanguage } from "../lib/i18n";
 
 export default function AccountGate({ children }: { children: React.ReactNode }) {
@@ -13,14 +13,14 @@ export default function AccountGate({ children }: { children: React.ReactNode })
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
-    if (!configured) return;
+    if (demoNoAuth || !configured) return;
     let active = true;
     accessToken().then(token => { if (active) setSignedIn(!!token); })
       .catch(() => { if (active) setSignedIn(false); });
     const unsubscribe = onExpired(() => setSignedIn(false));
     return () => { active = false; unsubscribe(); };
   }, []);
-  if (path === "/auth/callback") return children;
+  if (path === "/auth/callback" || demoNoAuth) return children;
   // Replay is public: demo nights on a fixed demo field, no farmer data.
   // Field setup and field pages need a signed-in farmer because the API checks
   // the Cognito access token and field ownership on every private route.

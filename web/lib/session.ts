@@ -5,7 +5,9 @@ const issuer = process.env.NEXT_PUBLIC_COGNITO_ISSUER;
 const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID;
 const domain = process.env.NEXT_PUBLIC_COGNITO_DOMAIN;
 export const apiBase = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
-export const configured = !!(issuer?.startsWith("https://") && clientId &&
+// Demo deployment branch: bypass Cognito Hosted UI. Set NEXT_PUBLIC_DEMO_NO_AUTH=0 to restore auth.
+export const demoNoAuth = process.env.NODE_ENV !== "test" && process.env.NEXT_PUBLIC_DEMO_NO_AUTH !== "0";
+export const configured = demoNoAuth || !!(issuer?.startsWith("https://") && clientId &&
   domain?.startsWith("https://") && apiBase.startsWith("https://"));
 
 let manager: UserManager | undefined;
@@ -47,12 +49,14 @@ export async function signOut() {
 }
 
 export async function forecastOwner() {
+  if (demoNoAuth) return "demo-user";
   if (!configured) return "";
   const user = await client().getUser();
   return user && !user.expired && user.profile.sub ? JSON.stringify([issuer, clientId, user.profile.sub]) : "";
 }
 
 export async function accessToken() {
+  if (demoNoAuth) return "demo-no-auth";
   if (!configured) return null;
   const user = await client().getUser();
   if (!user) return null;

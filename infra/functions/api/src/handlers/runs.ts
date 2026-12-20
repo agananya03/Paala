@@ -1,6 +1,6 @@
 import type { ApiDependencies } from "../deps.ts";
 import { ownedField } from "../access.ts";
-import { HttpError, jsonResponse, type ApiResponse, type ParsedRequest } from "../http.ts";
+import { HttpError, demoNoAuth, jsonResponse, type ApiResponse, type ParsedRequest } from "../http.ts";
 import type { RunItem } from "../types.ts";
 import { validateRunId } from "../validation.ts";
 
@@ -16,11 +16,12 @@ function parseJsonField(value: unknown): unknown {
 export async function getRun(request: ParsedRequest, deps: ApiDependencies): Promise<ApiResponse> {
   const runId = validateRunId(request.pathParams.runId);
   const item = await deps.runs.getRunByRunId(runId);
-  if (!item || (item.mode === "replay" && item.ownerId !== request.ownerId)) {
+  const demo = demoNoAuth();
+  if (!item || (!demo && item.mode === "replay" && item.ownerId !== request.ownerId)) {
     throw new HttpError(404, "run_not_found", "Run not found");
   }
 
-  if (item.mode !== "replay") await ownedField(request, deps, item.fieldId);
+  if (item.mode !== "replay" && !demo) await ownedField(request, deps, item.fieldId);
   return jsonResponse(200, runBody(item));
 }
 

@@ -357,7 +357,7 @@ Resources:
               issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${FarmerPool}'
               audience: [!Ref FarmerClient]
       CorsConfiguration:
-        AllowOrigins: [!Ref WebOrigin]
+        AllowOrigins: ['*']
         AllowMethods: [GET, POST, PATCH, OPTIONS]
         AllowHeaders: [content-type, authorization]
         MaxAge: 600
@@ -395,6 +395,7 @@ Resources:
           TELEGRAM_BOT_USERNAME: !Ref TelegramBotUsername
           VOICE_FUNCTION: !Ref VoiceFn
           CHAT_FUNCTION: !Ref ChatFn
+          DEMO_NO_AUTH: "1"
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FieldsTable
@@ -415,34 +416,34 @@ Resources:
       Events:
         ListOwned:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: /fields, Method: GET, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /fields, Method: GET}
         CreateField:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: /fields, Method: POST, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /fields, Method: POST}
         GetField:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}', Method: GET, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}', Method: GET}
         UpdateField:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}', Method: PATCH, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}', Method: PATCH}
         ReportFrost:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/history', Method: POST, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/history', Method: POST}
         History:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/history', Method: GET, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/history', Method: GET}
         TestCall:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/test-call', Method: POST, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/test-call', Method: POST}
         Tonight:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/tonight', Method: GET, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/tonight', Method: GET}
         Replay:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: /replay, Method: POST, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: /replay, Method: POST}
         GetRun:
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/runs/{runId}', Method: GET, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/runs/{runId}', Method: GET}
         Health:
           Type: HttpApi
           Properties: {ApiId: !Ref PaalaHttpApi, Path: /health, Method: GET}
@@ -454,7 +455,7 @@ Resources:
           Properties: {ApiId: !Ref PaalaHttpApi, Path: '/public/runs/{runId}', Method: GET}
         FieldChat:                       # Ask Paala about the farmer's own field (handlers/chat.ts)
           Type: HttpApi
-          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/chat', Method: POST, Auth: {Authorizer: Farmer}}
+          Properties: {ApiId: !Ref PaalaHttpApi, Path: '/fields/{fieldId}/chat', Method: POST}
         PublicChat:                      # Ask Paala on the past demo night, no account
           Type: HttpApi
           Properties: {ApiId: !Ref PaalaHttpApi, Path: /public/chat, Method: POST}

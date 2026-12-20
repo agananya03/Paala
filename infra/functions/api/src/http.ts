@@ -80,6 +80,13 @@ export function parseBody(raw: unknown, isBase64Encoded?: boolean): unknown {
 /** Routes API Gateway serves without the Farmer authorizer (template.yaml). */
 export const PUBLIC_ROUTES = new Set(["GET /health", "POST /public/replay", "GET /public/runs/{runId}", "POST /public/chat"]);
 
+/** Demo/no-auth deployment (template.yaml sets DEMO_NO_AUTH=1): all fields share one owner. */
+export const DEMO_OWNER_ID = "demo-user";
+
+export function demoNoAuth(): boolean {
+  return process.env.DEMO_NO_AUTH === "1";
+}
+
 export function parseApiEvent(event: ApiGatewayV2Event): ParsedRequest {
   if (!event || typeof event !== "object") {
     throw new HttpError(400, "invalid_event", "invalid API event");
@@ -91,7 +98,8 @@ export function parseApiEvent(event: ApiGatewayV2Event): ParsedRequest {
   const body = parseBody(event.body, event.isBase64Encoded);
   // API Gateway validates issuer, audience, signature and expiry before invoking Lambda.
   const claims = event.requestContext?.authorizer?.jwt?.claims;
-  const ownerId = claims?.token_use === "access" && typeof claims.sub === "string" ? claims.sub : "";
+  let ownerId = claims?.token_use === "access" && typeof claims.sub === "string" ? claims.sub : "";
+  if (!ownerId && demoNoAuth()) ownerId = DEMO_OWNER_ID;
   if (!ownerId && !PUBLIC_ROUTES.has(routeKey)) {
     throw new HttpError(401, "unauthorized", "Sign in to Paala");
   }
