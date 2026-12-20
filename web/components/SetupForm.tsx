@@ -100,8 +100,15 @@ export default function SetupForm() {
         ...(cleanedPhone ? { phone: cleanedPhone, callOptIn } : {}),
       });
       setResult(created);
-    } catch {
-      setError(t("setupError"));
+    } catch (err) {
+      const status = typeof err === "object" && err !== null && "status" in err
+        ? (err as { status?: number }).status
+        : undefined;
+      setError(
+        status === 401
+          ? (lang === "hi" ? "आपका साइन-इन समाप्त हो गया है। कृपया फिर साइन इन करें।" : "Your sign-in has expired. Please sign in again.")
+          : t("setupError"),
+      );
     } finally {
       setSubmitting(false);
     }

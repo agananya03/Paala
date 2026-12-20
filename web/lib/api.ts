@@ -101,18 +101,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return parseResponse<T>(await authenticated(path, init));
 }
 
-/** Field pages stay usable when the optional account service is not configured. */
-function accountServiceOff(): boolean {
-  try {
-    return session.configured === false;
-  } catch {
-    // Older test mocks may not export `configured`; keep authenticated behavior there.
-    return false;
-  }
-}
-
+/** Field routes are protected by Cognito access tokens and field ownership. */
 async function fieldRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  if (accountServiceOff()) return publicRequest<T>(path, init);
   return request<T>(path, init);
 }
 
@@ -260,13 +250,6 @@ export async function getTonight(fieldId: string): Promise<ModelOutput | null> {
     if (fieldId === "f_pending") return null;
     if (fieldId === "f_prepare") return { ...prepareMock, fieldId };
     return { ...liveMock, fieldId };
-  }
-  if (accountServiceOff()) {
-    return publicRequest<ModelOutput | null>(`/fields/${encodeURIComponent(fieldId)}/tonight`)
-      .catch((error) => {
-        if (error instanceof ApiError && error.status === 404) return null;
-        throw error;
-      });
   }
   const response = await authenticated(`/fields/${encodeURIComponent(fieldId)}/tonight`);
   if (response.status === 404) {
