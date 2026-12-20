@@ -140,13 +140,18 @@ Resources:
     Properties:
       CodeUri: functions/ingest/        # stdlib only; calls Open-Meteo over HTTPS (10 s timeout per call)
       Handler: handler.lambda_handler
-      # Fixture mode (no Open-Meteo): uncomment, upload the two fixtures, grant s3:GetObject on the bucket.
-      # Environment:
-      #   Variables:
-      #     INGEST_FIXTURE: "1"
-      #     FIXTURE_BUCKET: <bucket>
-      #     FIXTURE_KEY: fixtures/ingest_output_sample.json
-      #     FIXTURE_KEY_REPLAY: fixtures/ingest_output_replay_2026-01-24.json
+      Timeout: 60
+      Environment:
+        Variables:
+          # Fixture mode (no Open-Meteo): set INGEST_FIXTURE to "1" and upload both files to s3://<AudioBucket>/fixtures/
+          # Fixtures must be ingest OUTPUT documents (contracts/ingest_output.schema.json) with a matching "mode".
+          INGEST_FIXTURE: "0"
+          FIXTURE_BUCKET: !Ref AudioBucket
+          FIXTURE_KEY: fixtures/ingest_output_sample.json                    # mode: live
+          FIXTURE_KEY_REPLAY: fixtures/ingest_output_replay_2026-01-24.json  # mode: replay
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref AudioBucket
 
   ModelFn:
     Type: AWS::Serverless::Function
@@ -336,6 +341,64 @@ Resources:
             State: DISABLED
             Input: '{"mode":"live","trigger":"daily1630"}'
 
+  # ---------------- Observability ----------------
+  # AWS/States metrics are dimensioned by StateMachineArn (not the name), so !Ref PaalaStateMachine is used.
+  # Notify emits MetricName "Paala/AlertsSent" / "Paala/GuardRejections" in namespace "Paala" (alerts/functions/notify/metrics.py).
+  PaalaDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: paala-dashboard
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {"type": "metric", "x": 0, "y": 0, "width": 12, "height": 6,
+             "properties": {"title": "paala-pipeline executions", "region": "${AWS::Region}", "stat": "Sum", "period": 3600, "view": "timeSeries",
+               "metrics": [
+                 ["AWS/States", "ExecutionsSucceeded", "StateMachineArn", "${PaalaStateMachine}"],
+                 ["AWS/States", "ExecutionsFailed", "StateMachineArn", "${PaalaStateMachine}"]]}},
+            {"type": "metric", "x": 12, "y": 0, "width": 12, "height": 6,
+             "properties": {"title": "Alerts (custom)", "region": "${AWS::Region}", "stat": "Sum", "period": 3600, "view": "timeSeries",
+               "metrics": [
+                 ["Paala", "Paala/AlertsSent"],
+                 ["Paala", "Paala/GuardRejections"]]}},
+            {"type": "metric", "x": 0, "y": 6, "width": 12, "height": 6,
+             "properties": {"title": "Lambda errors", "region": "${AWS::Region}", "stat": "Sum", "period": 3600, "view": "timeSeries",
+               "metrics": [
+                 ["AWS/Lambda", "Errors", "FunctionName", "${ListFieldsFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${IngestFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${ModelFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${PersistFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${NotifyFn}"]]}},
+            {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6,
+             "properties": {"title": "Lambda duration p90 (ms)", "region": "${AWS::Region}", "stat": "p90", "period": 3600, "view": "timeSeries",
+               "metrics": [
+                 ["AWS/Lambda", "Duration", "FunctionName", "${ListFieldsFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${IngestFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${ModelFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${PersistFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${NotifyFn}"]]}}
+          ]
+        }
+
+  FailedExecutionsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: paala-failed-executions
+      AlarmDescription: paala-pipeline had at least one failed execution in 5 minutes
+      Namespace: AWS/States
+      MetricName: ExecutionsFailed
+      Dimensions:
+        - Name: StateMachineArn
+          Value: !Ref PaalaStateMachine
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlertTopic
+
 Outputs:
   ApiUrl:
     Description: Website NEXT_PUBLIC_API_URL; Telegram webhook = ApiUrl + /telegram/webhook
@@ -352,3 +415,5 @@ Outputs:
     Value: !Ref RunsTable
   AlertsTableName:
     Value: !Ref AlertsTable
+  DashboardName:
+    Value: !Ref PaalaDashboard
