@@ -1,4 +1,4 @@
-"""Bedrock Converse rewrite with a safe fallback signal (P4).
+﻿"""Bedrock Converse rewrite with a safe fallback signal (P4).
 
 The handler treats ``None`` as "use the fixed template". Every exception and
 empty/malformed Bedrock response therefore becomes ``None``; the alert must
@@ -12,7 +12,7 @@ from guard import extract
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL_ID = "apac.amazon-nova-lite-v1:0"
+DEFAULT_MODEL_ID = "apac.amazon.nova-lite-v1:0"
 TEMPERATURE = 0.3
 MAX_TOKENS = 300
 
@@ -43,7 +43,7 @@ def _forced_bad_rewrite(template: str, lang: str) -> str:
         if candidate not in allowed:
             if lang == "en":
                 return template + f"\nApply {candidate}% more water if needed."
-            return template + f"\n{candidate}% ज्यादा पानी डालें।"
+            return template + f"\n{candidate}% à¤œà¥à¤¯à¤¾à¤¦à¤¾ à¤ªà¤¾à¤¨à¥€ à¤¡à¤¾à¤²à¥‡à¤‚à¥¤"
     return template + "\n987654% extra."
 
 

@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: '2010-09-09'
+﻿AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Paala - frost alert pipeline (data/model, orchestration, HTTP API, alerts)
 
@@ -9,7 +9,7 @@ Parameters:
     Description: Bot username for the t.me deep link the API returns (without @)
   BedrockModelId:
     Type: String
-    Default: apac.amazon-nova-lite-v1:0
+    Default: apac.amazon.nova-lite-v1:0
     Description: Converse model / inference profile for the alert rewrite (needs model access in the console)
 
 Globals:
