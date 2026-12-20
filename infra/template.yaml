@@ -156,7 +156,7 @@ Resources:
   ModelFn:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../model/                # needs numpy (model/requirements.txt): build with --use-container
+      CodeUri: ../model/                # numpy (model/requirements.txt): sam build fetches the linux arm64 wheel
       Handler: handler.lambda_handler
       MemorySize: 512
       Timeout: 60
@@ -368,7 +368,9 @@ Resources:
                  ["AWS/Lambda", "Errors", "FunctionName", "${IngestFn}"],
                  ["AWS/Lambda", "Errors", "FunctionName", "${ModelFn}"],
                  ["AWS/Lambda", "Errors", "FunctionName", "${PersistFn}"],
-                 ["AWS/Lambda", "Errors", "FunctionName", "${NotifyFn}"]]}},
+                 ["AWS/Lambda", "Errors", "FunctionName", "${NotifyFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${TelegramWebhookFn}"],
+                 ["AWS/Lambda", "Errors", "FunctionName", "${CheckinSendFn}"]]}},
             {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6,
              "properties": {"title": "Lambda duration p90 (ms)", "region": "${AWS::Region}", "stat": "p90", "period": 3600, "view": "timeSeries",
                "metrics": [
@@ -376,7 +378,9 @@ Resources:
                  ["AWS/Lambda", "Duration", "FunctionName", "${IngestFn}"],
                  ["AWS/Lambda", "Duration", "FunctionName", "${ModelFn}"],
                  ["AWS/Lambda", "Duration", "FunctionName", "${PersistFn}"],
-                 ["AWS/Lambda", "Duration", "FunctionName", "${NotifyFn}"]]}}
+                 ["AWS/Lambda", "Duration", "FunctionName", "${NotifyFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${TelegramWebhookFn}"],
+                 ["AWS/Lambda", "Duration", "FunctionName", "${CheckinSendFn}"]]}}
           ]
         }
 
