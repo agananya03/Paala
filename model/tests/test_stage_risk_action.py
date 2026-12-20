@@ -43,8 +43,8 @@ def test_other_crops():
 
 
 # ---------------- risk ----------------
-@pytest.mark.parametrize("risk,level", [(0.0, "NONE"), (0.09, "NONE"), (0.1, "LOW"), (0.29, "LOW"),
-                                        (0.3, "MEDIUM"), (0.49, "MEDIUM"), (0.5, "HIGH"), (1.0, "HIGH")])
+@pytest.mark.parametrize("risk,level", [(0.0, "NONE"), (0.09, "NONE"), (0.1, "LOW"), (0.19, "LOW"),
+                                        (0.2, "MEDIUM"), (0.3, "MEDIUM"), (0.49, "MEDIUM"), (0.5, "HIGH"), (1.0, "HIGH")])
 def test_level_boundaries(risk, level):
     assert level_for(risk) == level
 

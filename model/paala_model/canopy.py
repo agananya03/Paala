@@ -32,10 +32,12 @@ def delta_t(t2m, td, cc_total, cc_low, wind, is_day, p: Params) -> np.ndarray:
     return p.dTmax * f_cloud * f_wind * f_hum * night
 
 
-def canopy_temp(t2m, td, cc_total, cc_low, wind, soil0, is_day, p: Params) -> np.ndarray:
+def canopy_temp(t2m, td, cc_total, cc_low, wind, soil0, is_day, p: Params, bias=None) -> np.ndarray:
+    """`bias` overrides p.bias, e.g. one shift per ensemble member as a (members, 1) array."""
     dT = delta_t(t2m, td, cc_total, cc_low, wind, is_day, p)
     a = p.soilBlend
-    return (1.0 - a) * (_arr(t2m) + p.bias - dT) + a * _arr(soil0)
+    b = p.bias if bias is None else _arr(bias)
+    return (1.0 - a) * (_arr(t2m) + b - dT) + a * _arr(soil0)
 
 
 def phi(x) -> np.ndarray:

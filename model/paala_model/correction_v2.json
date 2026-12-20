@@ -1,0 +1,101 @@
+{
+  "version": "2.1.0",
+  "model": "M3w",
+  "fitted": "2026-12-20",
+  "source": "model/tools/fit_bias.py on fixtures/obs_station_pairs_nw_india.csv",
+  "pairs_sha256": "83a31eb5d62a4ee12b66f4751d1aae78401a9e98c5519b55e1ffe7ef44d13376",
+  "families": [
+    "ifs",
+    "gfs",
+    "icon"
+  ],
+  "family_offset_c": {
+    "ifs": -0.46948410206239233,
+    "gfs": -2.467789675097319,
+    "icon": -0.9725601547440031
+  },
+  "slope_per_5c_below_8c": 0.39429106414133663,
+  "covariates": [
+    "wind",
+    "cloud",
+    "cloud_low",
+    "dpd",
+    "clear_calm"
+  ],
+  "per_sd_of": {
+    "wind": 0.16933810888335327,
+    "cloud": 0.0886919527795803,
+    "cloud_low": 0.19240749452283307,
+    "dpd": -0.1512969411556272,
+    "clear_calm": -0.05032619429009917
+  },
+  "covariate_mean": {
+    "wind": 2.239997126711992,
+    "cloud": 0.21613711011078132,
+    "cloud_low": 0.05354327490981093,
+    "dpd": 5.672606072215333,
+    "clear_calm": 0.36769787034295476
+  },
+  "covariate_sd": {
+    "wind": 0.7141331987804035,
+    "cloud": 0.2876053261878857,
+    "cloud_low": 0.14623497026312038,
+    "dpd": 4.17866177235136,
+    "clear_calm": 0.17217952203881381
+  },
+  "family_sd_c": {
+    "ifs": 1.5257052308760188,
+    "gfs": 1.9216789843780642,
+    "icon": 1.5440126002280912
+  },
+  "sigma_covariates": [
+    "clear_calm",
+    "wind",
+    "dpd"
+  ],
+  "log_sd_per_sd_of": {
+    "clear_calm": -0.06303870605539413,
+    "wind": 0.005675795471684196,
+    "dpd": 0.0755521476084247
+  },
+  "station_sd_tau_c": 0.9673785624113852,
+  "season_months": [
+    11,
+    12,
+    1,
+    2
+  ],
+  "ensemble_mix": {
+    "icon": 40,
+    "gfs": 31
+  },
+  "lead_time": {
+    "basis": "day-ahead forecasts (previous-runs API, run issued ~24 h earlier), day-0 model trained on earlier winters; see the report, section Lead time",
+    "mean_shift_c": {
+      "ifs": 0.3658222362264427,
+      "gfs": 0.03281148900833055,
+      "icon": 0.6037168425896273
+    },
+    "extra_sd_c": {
+      "ifs": 0.87,
+      "gfs": 0.0,
+      "icon": 0.99
+    },
+    "rows": {
+      "ifs": 2412,
+      "gfs": 5934,
+      "icon": 2680
+    }
+  },
+  "sites": [
+    {
+      "name": "Fatehpur",
+      "lat": 27.99,
+      "lon": 74.95,
+      "radius_km": 25.0,
+      "offset_c": -2.884163195785344,
+      "offset_sd_c": 0.365318249337163,
+      "source": "15 IMD/press mornings, winter 2025-26 (reported because cold)"
+    }
+  ]
+}
