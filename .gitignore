@@ -2,3 +2,11 @@
 .paala-data/
 infra/functions/api/node_modules/
 __pycache__/
+
+# Python virtual environments
+.venv/
+venv/
+web/.venv/
+
+# Python cache
+*.pyc
